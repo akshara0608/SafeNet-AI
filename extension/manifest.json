@@ -1,0 +1,16 @@
+{
+"manifest_version": 3,
+"name": "SafeNet AI",
+"version": "1.0.0",
+"description": "AI-powered phishing and malicious website detection.",
+"permissions": [
+    "activeTab"
+],
+"host_permissions": [
+    "http://127.0.0.1:5000/*"
+],
+"action": {
+    "default_title": "SafeNet AI",
+    "default_popup": "popup.html"
+}
+}

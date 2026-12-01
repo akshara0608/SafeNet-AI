@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071009">
+<meta name="description" content="SafenetAI — a modern phishing-link risk analysis dashboard.">
+<title>SafenetAI — Threat Intelligence</title>
+<style>
+:root{--bg:#060e08;--panel:#0b180e;--panel2:#0e1d12;--line:#1a3321;--muted:#7f9485;--text:#d2f4dc;--white:#dbffe6;--accent:#bfdec8;--green:#7dd3a7;--amber:#f2c879;--red:#ff7c86;--blue:#9ca9ff;--radius:16px;--shadow:0 18px 50px #00020055}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 65% -20%,#193320 0%,transparent 40%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.01em}button,input{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}.sidebar{border-right:1px solid var(--line);background:#071009eb;padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}.brand{display:flex;align-items:center;gap:11px;padding:0 10px 28px}.brand-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#d3f5dd,#7e9284);color:#0a150d;font-weight:900;font-size:18px;box-shadow:0 5px 22px #dbffe622}.brand-name{font-size:17px;font-weight:750;letter-spacing:-.04em}.brand-name span{color:#7f9485;font-weight:500}.workspace{margin:0 7px 23px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#dbffe604;display:flex;align-items:center;gap:10px}.workspace-icon{width:28px;height:28px;border-radius:8px;background:#172f1e;display:grid;place-items:center;color:#afccb8}.workspace small{display:block;color:var(--muted);font-size:10px}.workspace strong{font-size:12px}.nav-label{font-size:10px;color:#607064;text-transform:uppercase;letter-spacing:.15em;padding:0 12px 9px;font-weight:700}.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;color:#92aa99;padding:11px 12px;border-radius:10px;text-align:left;display:flex;align-items:center;gap:12px;font-size:13px;transition:.2s}.nav button:hover,.nav button.active{background:#14291a;color:#dbffe6}.nav button.active{box-shadow:inset 2px 0 #c7e8d0}.nav .ico{width:17px;text-align:center;color:#849a8a;font-size:16px}.nav .count{margin-left:auto;font-size:10px;background:#1a3421;padding:2px 7px;border-radius:20px;color:#afcbb7}.side-bottom{margin-top:auto}.status-card{padding:14px;border:1px solid var(--line);background:linear-gradient(140deg,#0f1f13,#09140c);border-radius:13px;margin:12px 4px 15px}.status-head{display:flex;align-items:center;gap:7px;font-size:11px;color:#b5d2bd}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #7dd3a755}.status-card p{color:var(--muted);font-size:11px;margin:8px 0 0}.profile{display:flex;gap:10px;align-items:center;padding:14px 9px 0;border-top:1px solid var(--line)}.avatar{width:32px;height:32px;border-radius:10px;background:#21412a;display:grid;place-items:center;font-size:11px;font-weight:700}.profile strong{display:block;font-size:12px}.profile small{color:var(--muted);font-size:10px}.profile .more{margin-left:auto;color:var(--muted)}main{min-width:0;padding:0 34px 42px}.topbar{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}.crumb{font-size:12px;color:var(--muted)}.crumb b{color:#c8e9d1;font-weight:600}.top-actions{display:flex;align-items:center;gap:10px}.icon-btn{height:36px;width:36px;border:1px solid var(--line);border-radius:10px;background:#0d1b11;color:#aac5b2;display:grid;place-items:center}.icon-btn:hover{background:#152a1b}.env{display:flex;align-items:center;gap:7px;color:#a4bfac;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:11px}.env .dot{background:#a4bfac;box-shadow:none}.content{max-width:1420px;margin:0 auto}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:34px 0 25px}.eyebrow{color:#889e8e;text-transform:uppercase;letter-spacing:.16em;font-size:10px;font-weight:700;display:flex;align-items:center;gap:8px}.eyebrow:before{content:"";width:18px;height:1px;background:#748679}.hero h1{font-size:clamp(27px,3vw,36px);letter-spacing:-.055em;line-height:1.12;margin:10px 0 9px;font-weight:650}.hero p{color:var(--muted);margin:0;font-size:13px}.hero-meta{display:flex;align-items:center;gap:8px;color:#84998a;font-size:11px;white-space:nowrap}.live-pill{border:1px solid #22442c;background:#102114;color:#a5e3bf;padding:6px 9px;border-radius:7px;display:flex;align-items:center;gap:6px}.live-pill .dot{width:6px;height:6px}.scan-panel{border:1px solid #204129;background:linear-gradient(130deg,#0f1f13 0%,#0b180e 58%,#0e1c11 100%);border-radius:18px;padding:23px;box-shadow:var(--shadow);position:relative;overflow:hidden}.scan-panel:after{content:"";position:absolute;width:280px;height:280px;right:-120px;top:-190px;border-radius:50%;border:1px solid #dbffe608;box-shadow:0 0 0 35px #dbffe603,0 0 0 70px #dbffe602;pointer-events:none}.panel-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px;position:relative;z-index:1}.panel-title{font-weight:650;font-size:14px;display:flex;align-items:center;gap:9px}.panel-title .mini-shield{width:27px;height:27px;border:1px solid #24482e;background:#172e1d;border-radius:8px;display:grid;place-items:center;font-size:14px}.subtle{font-size:11px;color:var(--muted)}.scan-form{display:flex;gap:10px;position:relative;z-index:1}.input-wrap{flex:1;position:relative;min-width:0}.input-wrap .link-icon{position:absolute;left:15px;top:14px;color:#76897b}.input-wrap input{width:100%;height:48px;background:#071009;border:1px solid #22432b;border-radius:10px;color:#d3f5dd;padding:0 15px 0 43px;outline:none;transition:.2s}.input-wrap input::placeholder{color:#407d51}.input-wrap input:focus{border-color:#889e8e;box-shadow:0 0 0 3px #a5bfac0e}.primary{height:48px;border:1px solid #d3f5dd;border-radius:10px;background:#c9ead2;color:#0a160d;font-weight:750;padding:0 20px;display:flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;transition:.2s}.primary:hover{background:#dbffe6;transform:translateY(-1px)}.primary:disabled{opacity:.55;cursor:wait;transform:none}.scan-foot{display:flex;align-items:center;gap:8px;margin-top:12px;color:#798d7f;font-size:10px}.scan-foot .lock{font-size:12px}.scan-foot span:last-child{margin-left:auto}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:19px 0 25px}.metric{border:1px solid var(--line);border-radius:14px;padding:17px;background:linear-gradient(145deg,#0e1c11,#0a150d);min-width:0}.metric-top{display:flex;align-items:center;justify-content:space-between;color:#879d8e;font-size:11px;gap:8px}.metric-icon{height:28px;width:28px;border:1px solid #1e3b26;border-radius:8px;display:grid;place-items:center;color:#afccb8;background:#122517;font-size:13px}.metric-value{font-size:27px;letter-spacing:-.05em;font-weight:650;margin:13px 0 3px}.metric-note{color:#798d7f;font-size:10px;display:flex;align-items:center;gap:5px}.up{color:var(--green)}.down{color:var(--red)}.content-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:15px}.card{border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#0d1b11,#0a150d);min-width:0;overflow:hidden}.card-head{padding:18px 19px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.card-head h2{font-size:13px;font-weight:650;margin:0 0 4px}.card-head p{font-size:10px;color:var(--muted);margin:0}.text-btn{border:1px solid #1e3d27;background:#0f2014;color:#afcbb7;border-radius:8px;padding:7px 10px;font-size:10px}.text-btn:hover{background:#172f1e}.chart-wrap{padding:0 15px 15px}.chart-legend{display:flex;gap:14px;align-items:center;color:#84998a;font-size:10px;padding:0 5px 12px}.legend-dot{display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:5px;background:#afcbb7}.legend-dot.dim{background:#2f5d3c}.chart{height:176px;width:100%;display:block}.chart-labels{display:flex;justify-content:space-between;padding:5px 6px 0;color:#6a7b6f;font-size:9px}.risk-list{padding:0 18px 15px}.risk-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #18301e}.risk-row:last-child{border-bottom:0}.risk-icon{height:31px;width:31px;flex:none;border-radius:9px;background:#152a1a;border:1px solid #21422a;color:var(--red);display:grid;place-items:center}.risk-icon.amber{background:#142a1a;border-color:#4a3e29;color:var(--amber)}.risk-icon.neutral{background:#152a1b;border-color:#21412a;color:#acc8b4}.risk-main{min-width:0;flex:1}.risk-main strong{display:block;font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.risk-main small{display:block;color:#738679;font-size:10px;margin-top:3px}.risk-score{font-size:11px;font-weight:700;color:var(--red)}.risk-score.mid{color:var(--amber)}.risk-score.low{color:var(--green)}.table-card{margin-top:15px}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;padding:11px 18px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#6b7c70;font-weight:650;background:#dbffe602;border-top:1px solid #172f1e;border-bottom:1px solid #172f1e}td{padding:13px 18px;border-bottom:1px solid #162c1c;color:#aecab6;font-size:11px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#dbffe603}.url-cell{display:flex;align-items:center;gap:9px;max-width:300px}.url-glyph{height:27px;width:27px;flex:none;border-radius:8px;border:1px solid #1e3d27;background:#14291a;display:grid;place-items:center;color:#a2bcaa}.url-text{overflow:hidden;text-overflow:ellipsis}.url-text strong{display:block;color:#c4e4cd;font-size:11px;font-weight:550;overflow:hidden;text-overflow:ellipsis}.url-text small{display:block;color:#6e7f73;font-size:9px;margin-top:2px}.badge{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:650;border:1px solid}.badge:before{content:"";height:5px;width:5px;border-radius:50%;background:currentColor}.badge.danger{color:#ff969e;border-color:#4a2c32;background:#112316}.badge.warning{color:#f1cc83;border-color:#4b3c25;background:#132618}.badge.safe{color:#91dfb0;border-color:#2d4839;background:#102215}.badge.unknown{color:#acc8b4;border-color:#24472d;background:#14291a}.table-footer{padding:12px 18px;border-top:1px solid #172f1e;display:flex;align-items:center;justify-content:space-between;color:#6e7f73;font-size:10px}.pagination{display:flex;gap:5px}.pagination button{border:1px solid #1e3d27;background:#0f1f13;color:#aecab6;border-radius:6px;width:25px;height:25px;font-size:10px}.pagination button.active{background:#c6e6cf;color:#0a150d;border-color:#c6e6cf}.footer{display:flex;justify-content:space-between;gap:12px;color:#3d784e;font-size:10px;padding:25px 2px 0}.footer span{display:flex;gap:6px;align-items:center}.toast{position:fixed;right:22px;bottom:22px;background:#132718;border:1px solid #2a5235;border-radius:12px;padding:14px 17px;box-shadow:var(--shadow);max-width:360px;display:none;z-index:10;font-size:12px}.toast.show{display:block;animation:slide .2s ease}.toast strong{display:block;margin-bottom:3px}.toast p{color:#92a998;margin:0;font-size:11px}@keyframes slide{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}.mobile-menu{display:none}
+@media(max-width:1050px){.app{grid-template-columns:210px minmax(0,1fr)}main{padding:0 22px 35px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid{grid-template-columns:1fr}.risk-card{display:grid;grid-template-columns:1fr 1fr}.risk-card .card-head{grid-column:1/-1}.risk-list{padding-bottom:12px}.risk-row{border-bottom:0;border-top:1px solid #18301e}.risk-row:nth-child(odd){margin-right:10px}}
+@media(max-width:700px){.app{display:block}.sidebar{position:fixed;z-index:20;left:-260px;top:0;width:248px;transition:left .25s;box-shadow:var(--shadow)}.sidebar.open{left:0}.mobile-menu{display:grid}.topbar{height:65px}.top-actions .env{display:none}main{padding:0 15px 28px}.hero{display:block;padding:27px 0 20px}.hero-meta{margin-top:15px}.scan-panel{padding:17px}.scan-form{flex-direction:column}.primary{width:100%}.scan-foot{flex-wrap:wrap}.scan-foot span:last-child{margin-left:0;width:100%}.metrics{gap:9px;margin:13px 0 18px}.metric{padding:13px}.metric-value{font-size:23px}.metric-top{font-size:10px}.metric-icon{height:25px;width:25px}.content-grid{gap:12px}.risk-card{display:block}.risk-row:nth-child(odd){margin-right:0}.risk-list{padding-bottom:14px}.card-head{padding:16px}.table-card{margin-top:12px}.footer{flex-direction:column}.topbar .crumb{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+  .kraken{width:min(380px,80vw);height:auto;overflow:visible;--eye:#9dff5c;--glow:#37ff7a;--dot:#7cffa0}
+  .kraken[data-mood="scan"]{--eye:#5cf0ff;--glow:#2ad0ff;--dot:#7ee8ff}
+  .kraken[data-mood="threat"]{--eye:#ff5c5c;--glow:#ff2a2a;--dot:#ff8a8a}
+  .kraken[data-mood="safe"]{--eye:#b6ff6a;--glow:#37ff7a;--dot:#7cffa0}
+
+  .kraken .float{animation:bob 4s ease-in-out infinite;transform-origin:200px 200px}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+
+  .kraken .body{fill:none;stroke:#0c3b25;stroke-width:17;stroke-linecap:round}
+  .kraken .shine{fill:none;stroke:#1d8a50;stroke-width:5;stroke-linecap:round;opacity:.55;transform:translate(-2px,-2px)}
+  .kraken .dots{fill:none;stroke:var(--dot);stroke-width:5;stroke-linecap:round;stroke-dasharray:.1 15;filter:url(#kr-glow);animation:dots 2.4s ease-in-out infinite}
+  @keyframes dots{50%{opacity:.35}}
+
+  .kraken .t{transform-origin:200px 200px;animation:sway 3.2s ease-in-out infinite}
+  .kraken .t1{animation-delay:-.4s}.kraken .t2{animation-delay:-1.2s}
+  .kraken .t3{animation-delay:-2s;animation-duration:2.6s}.kraken .t4{animation-delay:-.9s;animation-duration:3.8s}
+  @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+  .kraken[data-mood="threat"] .t{animation-duration:.7s}
+  .kraken[data-mood="scan"] .t{animation-duration:1.8s}
+
+  .kraken .eyeglow{fill:var(--glow);filter:url(#kr-blur);opacity:.8;animation:pulse 2s ease-in-out infinite}
+  .kraken .eyeball{fill:var(--eye)}
+  .kraken .pupil{fill:#060d07}
+  .kraken .eye{transform-origin:200px 140px;animation:blink 5s infinite}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+  @keyframes pulse{50%{opacity:.4}}
+  .kraken .pupils{transition:transform .12s ease-out}
+  .kraken .spot{fill:var(--dot);filter:url(#kr-glow);animation:dots 3s ease-in-out infinite}
+  .kraken[data-mood="threat"] .head{animation:shake .12s linear infinite}
+  @keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+  .kraken[data-mood="scan"] .scanline{opacity:1}
+  .scanline{opacity:0;fill:none;stroke:var(--glow);stroke-width:2;filter:url(#kr-glow);animation:scan 1.4s linear infinite}
+  @keyframes scan{from{transform:translateY(40px)}to{transform:translateY(200px)}}
+
+  @media (prefers-reduced-motion:reduce){.kraken *{animation:none!important}}
+  
+.kraken-wrap{flex:1;display:flex;justify-content:center;align-self:center;margin:-6px 0 -14px;min-width:0}
+.kraken-wrap .kraken{width:200px}
+@media(max-width:700px){.kraken-wrap{margin:16px 0 0}.kraken-wrap .kraken{width:150px}}
+
+/* ===== Green theme (matches kraken) ===== */
+:root{--green:#3df08a;--accent:#b8f5d0;--glowg:#37ff7a}
+body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),radial-gradient(ellipse at 0% 100%,#0a2a1a 0%,transparent 40%),var(--bg)}
+.brand-mark{background:linear-gradient(145deg,#6dffa6,#1a9a55);color:#03130a;box-shadow:0 5px 24px #37ff7a44}
+.brand-name span{color:#3df08a}
+.nav button.active{box-shadow:inset 2px 0 #3df08a;background:#12301f;color:#eafff2}
+.nav button.active .ico{color:#3df08a}
+.eyebrow{color:#5fe39a}.eyebrow:before{background:#3df08a}
+.hero h1{font-size:clamp(28px,3.2vw,40px);line-height:1.08}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,#7dffb0,#2ee67a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero>div:first-child{max-width:420px}
+.primary{background:linear-gradient(180deg,#4cf596,#26c867);border-color:#4cf596;color:#03130a;box-shadow:0 6px 22px #37ff7a33}
+.primary:hover{background:linear-gradient(180deg,#6dffa8,#33d675);box-shadow:0 8px 28px #37ff7a55}
+.input-wrap input:focus{border-color:#3df08a;box-shadow:0 0 0 3px #3df08a22}
+.scan-panel{border-color:#1f5a3a;box-shadow:0 18px 50px #0005,inset 0 0 40px #37ff7a0d}
+.metric-icon,.panel-title .mini-shield{color:#5fe39a}
+.pagination button.active{background:#3df08a;border-color:#3df08a;color:#03130a}
+.live-pill{border-color:#1f6b42;background:#0d2c1b;color:#7dffb0}
+.card,.metric{border-color:#1d3a2a}
+
+/* ===== Centered hero ===== */
+.hero{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0;padding:14px 0 30px}
+.kraken-wrap{flex:none;margin:0 0 -8px}.kraken-wrap .kraken{width:250px}
+.hero .hero-text{max-width:780px}
+.eyebrow{justify-content:center;letter-spacing:.3em;font-size:11px}
+.eyebrow:after{content:"";width:18px;height:1px;background:#3df08a}
+.hero h1{font-size:clamp(34px,5.4vw,62px);font-weight:800;letter-spacing:-.045em;line-height:1.04;margin:14px 0 14px;color:#eafff2;text-shadow:0 0 38px #37ff7a2e}
+.hero h1 em{display:inline-block;filter:drop-shadow(0 0 18px #37ff7a66)}
+.hero .hero-text p{max-width:470px;margin:0 auto;font-size:14px;color:#8fb8a0}
+.hero .hero-text:after{content:"";display:block;width:90px;height:3px;margin:20px auto 0;border-radius:3px;background:linear-gradient(90deg,transparent,#3df08a,transparent);box-shadow:0 0 16px #3df08a}
+.hero-meta{margin-top:18px;justify-content:center}
+@media(max-width:700px){.kraken-wrap .kraken{width:170px}.hero{padding:16px 0 22px}.hero-meta{flex-wrap:wrap}}
+
+/* ===== Threat intelligence ===== */
+.ti-stats{display:flex;gap:22px;padding:0 19px 14px;flex-wrap:wrap}.ti-stats div{font-size:10px;color:var(--muted)}.ti-stats b{display:block;font-size:20px;color:#eafff2;font-weight:650;letter-spacing:-.03em}
+.ti-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #172f1e}.ti-col{padding:16px 19px;min-width:0}.ti-col+.ti-col{border-left:1px solid #172f1e}
+.ti-col h3{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#6b7c70;font-weight:650;margin:0 0 12px}
+.ti-bar{margin-bottom:11px}.ti-bar-top{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#aecab6}.ti-bar-top span:last-child{color:#7f9485}
+.ti-track{height:6px;border-radius:4px;background:#132619;margin-top:5px;overflow:hidden}.ti-fill{height:100%;border-radius:4px}
+.ti-bar small{display:block;color:#6e7f73;font-size:9px;margin-top:4px}
+.ti-domain{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #162c1c;font-size:11px}.ti-domain:last-child{border-bottom:0}.ti-domain strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550;color:#c4e4cd}.ti-domain span{color:#7f9485;font-size:10px;white-space:nowrap}
+.ti-empty{color:#6e7f73;font-size:11px;padding:4px 0}
+.period{display:flex;gap:6px;flex-wrap:wrap}.period button.active{background:#3df08a;border-color:#3df08a;color:#03130a;font-weight:700}
+.rp-actions{display:flex;gap:10px;flex-wrap:wrap;padding:16px 19px;border-top:1px solid #172f1e}.rp-actions .primary{height:40px;font-size:12px;text-decoration:none}
+.ghost{height:40px;border:1px solid #1f5a3a;border-radius:10px;background:#0f2014;color:#c4e4cd;padding:0 16px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;text-decoration:none}.ghost:hover{background:#172f1e}
+.rp-note{padding:0 19px 16px;color:#6e7f73;font-size:10px}
+.ig-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #172f1e}.ig{padding:18px 19px;min-width:0}.ig+.ig{border-left:1px solid #172f1e}
+.ig-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ig-head .metric-icon{flex:none}.ig-head strong{font-size:12px;flex:1}.ig p{color:var(--muted);font-size:11px;margin:0 0 12px}
+.ig label{display:block;font-size:10px;color:#879d8e;margin:10px 0 5px;letter-spacing:.04em}
+.ig input[type=text],.ig select{width:100%;height:36px;background:#071009;border:1px solid #22432b;border-radius:8px;color:#d3f5dd;padding:0 10px;outline:none;font-size:11px}
+.ig input[type=text]:focus,.ig select:focus{border-color:#3df08a}
+.ig .check{display:flex;align-items:center;gap:8px;font-size:11px;color:#aecab6;margin-top:12px}.ig .check input{accent-color:#3df08a}
+.ig-btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.ig-btns .primary,.ig-btns .ghost{height:34px;font-size:11px;padding:0 13px}
+.ig-status{font-size:10px;color:#6e7f73;margin-top:10px;word-break:break-word}
+.ig pre{margin:0;background:#071009;border:1px solid #1e3d27;border-radius:8px;padding:10px;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#9dffc4;white-space:pre-wrap;word-break:break-all}
+.ig ul{margin:0;padding-left:16px;color:#aecab6;font-size:11px}.ig li{margin:3px 0}.ig code{font:10px ui-monospace,Menlo,monospace;color:#9dffc4}
+.ig input[type=number],.ig textarea{width:100%;background:#071009;border:1px solid #22432b;border-radius:8px;color:#d3f5dd;padding:8px 10px;outline:none;font-size:11px}
+.ig input[type=number]{height:36px}.ig textarea{min-height:92px;resize:vertical;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.ig input[type=number]:focus,.ig textarea:focus{border-color:#3df08a}
+.st-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.st-scale{display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:12px}.st-scale span{height:100%}
+.st-scale-labels{display:flex;justify-content:space-between;font-size:9px;color:#6e7f73;margin-top:4px}
+.danger-btn{height:34px;border:1px solid #4a2c32;border-radius:10px;background:#1a1414;color:#ff969e;padding:0 13px;font-size:11px;font-weight:600}.danger-btn:hover{background:#2a1a1c}
+.st-footer{display:flex;gap:8px;align-items:center;padding:14px 19px;border-top:1px solid #172f1e;flex-wrap:wrap}.st-footer .primary,.st-footer .ghost{height:36px;font-size:12px;padding:0 15px}.st-footer span{color:#6e7f73;font-size:10px;margin-left:auto}
+@media(max-width:1050px){.ig-grid{grid-template-columns:1fr}.ig+.ig{border-left:0;border-top:1px solid #172f1e}}
+@media(max-width:1050px){.ti-grid{grid-template-columns:1fr}.ti-col+.ti-col{border-left:0;border-top:1px solid #172f1e}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">S</div><div class="brand-name">safenet<span>ai</span></div></div>
+  <div class="workspace"><div class="workspace-icon">⌘</div><div><small>WORKSPACE</small><strong>Security Operations</strong></div><span style="margin-left:auto;color:#6a7c6f">⌄</span></div>
+  <div class="nav-label">Platform</div>
+  <nav class="nav" aria-label="Main navigation">
+    <button class="active" data-view="overview"><span class="ico">▦</span>Overview</button>
+    <button data-view="scanner"><span class="ico">⌕</span>URL Scanner <span class="count">New</span></button>
+    <button data-view="threats"><span class="ico">◈</span>Threat Intelligence</button>
+    <button data-view="history"><span class="ico">◷</span>Scan History</button>
+    <button data-view="reports"><span class="ico">▤</span>Reports</button>
+  </nav>
+  <div class="nav-label" style="margin-top:28px">Manage</div>
+  <nav class="nav" aria-label="Management navigation">
+    <button data-view="integrations"><span class="ico">⛓</span>Integrations</button>
+    <button data-view="settings"><span class="ico">⚙</span>Settings</button>
+  </nav>
+  <div class="side-bottom">
+    <div class="status-card"><div class="status-head"><span class="dot"></span>Protection systems operational</div><p>Last system check · 2 minutes ago</p></div>
+    <div class="profile"><div class="avatar">SA</div><div><strong>Security Analyst</strong><small>Admin workspace</small></div><span class="more">•••</span></div>
+  </div>
+</aside>
+<main>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" id="menuBtn" aria-label="Open navigation">☰</button><div class="crumb">Workspace <span style="padding:0 7px;color:#326340">/</span> <b id="breadcrumb">Overview</b></div></div>
+    <div class="top-actions"><div class="env"><span class="dot"></span>Demo environment</div><button class="icon-btn" id="helpBtn" aria-label="Help">?</button><button class="icon-btn" id="notifBtn" aria-label="Notifications">♧</button></div>
+  </header>
+  <div class="content">
+    <section class="hero"><div class="kraken-wrap"><svg class="kraken" id="kraken" data-mood="safe" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SafenetAI kraken mascot">
+  <defs>
+    <radialGradient id="kr-hg" cx="50%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#1f7a48"/><stop offset=".6" stop-color="#0d3b25"/><stop offset="1" stop-color="#09130b"/>
+    </radialGradient>
+    <filter id="kr-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="kr-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="kr-hclip"><path d="M110 150C110 60 150 25 200 25S290 60 290 150C290 190 260 215 200 215S110 190 110 150Z"/></clipPath>
+
+    <path id="kr-p1" d="M178 195C120 225 80 250 62 298C48 338 82 362 100 342"/>
+    <path id="kr-p2" d="M186 205C152 258 132 298 122 348C116 380 152 386 152 364"/>
+    <path id="kr-p3" d="M196 210C186 268 192 318 178 362C172 384 198 392 198 374"/>
+    <path id="kr-p4" d="M165 185C102 186 42 200 26 250C16 285 46 292 52 270"/>
+    <g id="kr-tent">
+      <g class="t t4"><use href="#kr-p4" class="body"/><use href="#kr-p4" class="shine"/><use href="#kr-p4" class="dots"/></g>
+      <g class="t t1"><use href="#kr-p1" class="body"/><use href="#kr-p1" class="shine"/><use href="#kr-p1" class="dots"/></g>
+      <g class="t t2"><use href="#kr-p2" class="body"/><use href="#kr-p2" class="shine"/><use href="#kr-p2" class="dots"/></g>
+      <g class="t t3"><use href="#kr-p3" class="body"/><use href="#kr-p3" class="shine"/><use href="#kr-p3" class="dots"/></g>
+    </g>
+  </defs>
+
+  <g class="float">
+    <!-- tentacles (right side is a mirror) -->
+    <use href="#kr-tent"/>
+    <use href="#kr-tent" transform="translate(400 0) scale(-1 1)" style="animation-direction:reverse"/>
+
+    <!-- head -->
+    <g class="head">
+      <path d="M110 150C110 60 150 25 200 25S290 60 290 150C290 190 260 215 200 215S110 190 110 150Z" fill="url(#kr-hg)" stroke="#2fb868" stroke-opacity=".5" stroke-width="2"/>
+      <g clip-path="url(#kr-hclip)">
+        <path d="M200 25V105" stroke="#27a35f" stroke-width="3" opacity=".6"/>
+        <path d="M150 40C165 70 175 95 180 115M250 40C235 70 225 95 220 115" stroke="#27a35f" stroke-width="2.5" fill="none" opacity=".4"/>
+        <circle class="spot" cx="140" cy="95" r="3.5"/><circle class="spot" cx="160" cy="70" r="3" style="animation-delay:-1s"/>
+        <circle class="spot" cx="260" cy="95" r="3.5" style="animation-delay:-.5s"/><circle class="spot" cx="240" cy="70" r="3" style="animation-delay:-1.8s"/>
+        <circle class="spot" cx="200" cy="55" r="3.5" style="animation-delay:-2.2s"/>
+        <circle class="spot" cx="128" cy="150" r="3" style="animation-delay:-1.3s"/><circle class="spot" cx="272" cy="150" r="3" style="animation-delay:-.2s"/>
+        <path class="scanline" d="M105 0H295"/>
+      </g>
+      <!-- brows -->
+      <path d="M135 122L185 138M265 122L215 138" stroke="#060d07" stroke-width="9" stroke-linecap="round"/>
+      <!-- eyes -->
+      <g class="eye">
+        <ellipse class="eyeglow" cx="162" cy="148" rx="26" ry="18"/><ellipse class="eyeglow" cx="238" cy="148" rx="26" ry="18"/>
+        <ellipse class="eyeball" cx="162" cy="148" rx="19" ry="13"/><ellipse class="eyeball" cx="238" cy="148" rx="19" ry="13"/>
+        <g class="pupils" id="pupils">
+          <rect class="pupil" x="159" y="138" width="6" height="20" rx="3"/><rect class="pupil" x="235" y="138" width="6" height="20" rx="3"/>
+        </g>
+      </g>
+      <!-- mouth -->
+      <path d="M180 190Q200 200 220 190" stroke="#060d07" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg></div><div class="hero-text"><div class="eyebrow">AI-powered phishing detection</div><h1>Smarter Detection.<br><em>Safer Browsing.</em></h1><p>Real-time URL analysis and threat intelligence, so you stay one step ahead.</p></div><div class="hero-meta"><span class="live-pill"><span class="dot"></span>Systems live</span><span id="dateLabel">Updated just now</span></div></section>
+    <section class="scan-panel" id="scannerPanel">
+      <div class="panel-top"><div class="panel-title"><span class="mini-shield">⌁</span>Analyze a URL</div><span class="subtle">AI-powered risk assessment</span></div>
+      <form class="scan-form" id="scanForm"><div class="input-wrap"><span class="link-icon">↗</span><input id="urlInput" type="text" inputmode="url" autocomplete="url" placeholder="Paste a URL to inspect (e.g. https://example.com)" aria-label="URL to scan" required></div><button class="primary" id="scanBtn" type="submit"><span>⌕</span> Scan URL <span>→</span></button></form>
+      <div class="scan-foot"><span class="lock">♧</span><span>Scans run on the SafeNet Random Forest model.</span><span>Never enter credentials or sensitive URLs.</span></div>
+    </section>
+    <section class="metrics" aria-label="Security metrics">
+      <article class="metric"><div class="metric-top">URLs analyzed <span class="metric-icon">⌕</span></div><div class="metric-value" id="metricScans">12,846</div><div class="metric-note"><span class="up">↗ 12.8%</span> <span>vs. previous 30 days</span></div></article>
+      <article class="metric"><div class="metric-top">Threats detected <span class="metric-icon">◈</span></div><div class="metric-value">1,294</div><div class="metric-note"><span class="down">↑ 4.2%</span> <span>detections this month</span></div></article>
+      <article class="metric"><div class="metric-top">High-risk URLs <span class="metric-icon">⚠</span></div><div class="metric-value">8.7%</div><div class="metric-note"><span>of analyzed URLs</span></div></article>
+      <article class="metric"><div class="metric-top">Mean scan time <span class="metric-icon">◷</span></div><div class="metric-value">1.42<span style="font-size:14px;color:#8ca393;font-weight:500">s</span></div><div class="metric-note"><span class="up">↓ 180ms</span> <span>faster than last month</span></div></article>
+    </section>
+    <section class="content-grid">
+      <article class="card"><div class="card-head"><div><h2>Threat activity</h2><p>URL analysis volume over the last 7 days</p></div><button class="text-btn" id="periodBtn">Last 7 days⌄</button></div>
+        <div class="chart-wrap"><div class="chart-legend"><span><i class="legend-dot"></i>URLs analyzed</span><span><i class="legend-dot dim"></i>Threats flagged</span></div>
+        <svg class="chart" viewBox="0 0 620 180" preserveAspectRatio="none" role="img" aria-label="Chart showing URL analysis volume trending upward through the week">
+          <defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3df08a" stop-opacity=".18"/><stop offset="100%" stop-color="#3df08a" stop-opacity="0"/></linearGradient></defs>
+          <g stroke="#1b3622" stroke-width="1"><path d="M35 20H610"/><path d="M35 58H610"/><path d="M35 96H610"/><path d="M35 134H610"/></g>
+          <g fill="#6a7b6f" font-size="9"><text x="3" y="23">600</text><text x="3" y="61">400</text><text x="3" y="99">200</text><text x="15" y="137">0</text></g>
+          <path d="M35 114 L130 94 L226 102 L322 61 L418 72 L514 39 L610 48 L610 134 L35 134Z" fill="url(#area)"/>
+          <path d="M35 114 L130 94 L226 102 L322 61 L418 72 L514 39 L610 48" fill="none" stroke="#3df08a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M35 128 L130 119 L226 123 L322 108 L418 115 L514 97 L610 103" fill="none" stroke="#2a8a53" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+          <g fill="#9dffc4" stroke="#0b180e" stroke-width="2"><circle cx="35" cy="114" r="3.5"/><circle cx="130" cy="94" r="3.5"/><circle cx="226" cy="102" r="3.5"/><circle cx="322" cy="61" r="3.5"/><circle cx="418" cy="72" r="3.5"/><circle cx="514" cy="39" r="3.5"/><circle cx="610" cy="48" r="3.5"/></g>
+        </svg><div class="chart-labels"><span>Oct 08</span><span>Oct 09</span><span>Oct 10</span><span>Oct 11</span><span>Oct 12</span><span>Oct 13</span><span>Oct 14</span></div></div>
+      </article>
+      <article class="card risk-card"><div class="card-head"><div><h2>Recent threat signals</h2><p>Most frequent signals in high-risk scans</p></div><button class="text-btn" id="viewThreats">View all ↗</button></div>
+        <div class="risk-list" id="signalList">
+          <div class="ti-empty">Loading threat signals…</div>
+        </div>
+      </article>
+    </section>
+    <section class="card table-card" id="threatPanel"><div class="card-head"><div><h2>Threat intelligence</h2><p>Built from every URL scanned on this SafeNet backend</p></div><button class="text-btn" id="refreshThreats">↻ Refresh</button></div>
+      <div class="ti-stats"><div><b id="tiTotal">0</b>URLs scanned</div><div><b id="tiHigh">0</b>High / critical</div><div><b id="tiPhish">0</b>Classified phishing</div></div>
+      <div class="ti-grid">
+        <div class="ti-col"><h3>Risk distribution</h3><div id="tiLevels"></div></div>
+        <div class="ti-col"><h3>Detection signals</h3><div id="tiSignals"></div></div>
+        <div class="ti-col"><h3>Most flagged domains</h3><div id="tiDomains"></div></div>
+      </div>
+    </section>
+    <section class="card table-card" id="historyPanel"><div class="card-head"><div><h2>Recent URL scans</h2><p>Latest analysis activity across your workspace</p></div><button class="text-btn" id="exportBtn">↧ Export CSV</button></div>
+      <div class="table-scroll"><table><thead><tr><th>URL / Domain</th><th>Risk level</th><th>Risk score</th><th>Detection signals</th><th>Scanned</th><th></th></tr></thead><tbody id="scanRows">
+        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>secure-account-verify.example</strong><small>https://secure-account-verify.example/login</small></div></div></td><td><span class="badge danger">Malicious</span></td><td style="color:#ff969e;font-weight:700">98 / 100</td><td>4 indicators</td><td>2 min ago</td><td>···</td></tr>
+        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>billing-update.example</strong><small>https://billing-update.example/portal</small></div></div></td><td><span class="badge warning">Suspicious</span></td><td style="color:#f1cc83;font-weight:700">72 / 100</td><td>3 indicators</td><td>18 min ago</td><td>···</td></tr>
+        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>docs.example.org</strong><small>https://docs.example.org/resources</small></div></div></td><td><span class="badge safe">Low risk</span></td><td style="color:#91dfb0;font-weight:700">08 / 100</td><td>0 indicators</td><td>42 min ago</td><td>···</td></tr>
+        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>account-support.example</strong><small>https://account-support.example/auth</small></div></div></td><td><span class="badge danger">Malicious</span></td><td style="color:#ff969e;font-weight:700">91 / 100</td><td>5 indicators</td><td>1 hr ago</td><td>···</td></tr>
+      </tbody></table></div>
+      <div class="table-footer"><span id="tableCount">Showing 4 of 12846 scans · Demo data</span><div class="pagination"><button>‹</button><button class="active">1</button><button id="page2">2</button><button>3</button><button>···</button><button>›</button></div></div>
+    </section>
+    <section class="card table-card" id="reportsPanel"><div class="card-head"><div><h2>Reports</h2><p>Summaries and exports of scans stored on this backend</p></div>
+        <div class="period" id="reportPeriod"><button class="text-btn" data-days="1">24 h</button><button class="text-btn active" data-days="7">7 days</button><button class="text-btn" data-days="30">30 days</button><button class="text-btn" data-days="all">All time</button></div></div>
+      <div class="ti-stats"><div><b id="rpTotal">0</b>URLs scanned</div><div><b id="rpHigh">0</b>High / critical</div><div><b id="rpPhish">0</b>Classified phishing</div><div><b id="rpAvg">0</b>Average risk score</div></div>
+      <div class="rp-actions"><a class="primary" id="rpPrint" href="/report?days=7" target="_blank" rel="noopener">⎙ Open printable report</a><a class="ghost" id="rpCsv" href="/api/reports/csv?days=7">↧ Download CSV</a></div>
+      <div class="rp-note">The printable report includes risk distribution, detection signals, most flagged domains and every scan in the period. Use your browser's print dialog to save it as PDF.</div>
+    </section>
+    <section class="card table-card" id="integrationsPanel"><div class="card-head"><div><h2>Integrations</h2><p>Send alerts and connect other tools to SafeNet</p></div></div>
+      <div class="ig-grid">
+        <div class="ig"><div class="ig-head"><span class="metric-icon">⚑</span><strong>Webhook alerts</strong><span class="badge unknown" id="whBadge">Off</span></div>
+          <p>Post high-risk scans to Slack, Discord or any endpoint that accepts JSON.</p>
+          <label for="whUrl">Webhook URL</label><input type="text" id="whUrl" placeholder="https://hooks.slack.com/services/…" autocomplete="off" spellcheck="false">
+          <label for="whLevel">Alert when risk is at least</label><select id="whLevel"><option>Medium</option><option selected>High</option><option>Critical</option></select>
+          <label class="check"><input type="checkbox" id="whEnabled"> Enable alerts</label>
+          <div class="ig-btns"><button class="primary" id="whSave" type="button">Save</button><button class="ghost" id="whTest" type="button">Send test</button></div>
+          <div class="ig-status" id="whStatus"></div></div>
+        <div class="ig"><div class="ig-head"><span class="metric-icon">⌘</span><strong>REST API</strong><span class="badge safe">Connected</span></div>
+          <p>Scan URLs from scripts, bots or other services.</p>
+          <pre id="apiSnippet"></pre>
+          <ul style="margin-top:10px"><li><code>GET /api/threats</code> threat intelligence</li><li><code>GET /api/reports?days=7</code> report data</li><li><code>GET /api/reports/csv</code> CSV export</li></ul></div>
+        <div class="ig"><div class="ig-head"><span class="metric-icon">◎</span><strong>Chrome extension</strong><span class="badge warning">Planned</span></div>
+          <p>Real-time scanning while browsing, with a warning page for high-risk links.</p>
+          <ul><li>Calls <code>POST /api/analyze</code> on navigation</li><li>Popup verdict with risk score</li><li>Full-page block for critical URLs</li></ul></div>
+      </div>
+    </section>
+    <section class="card table-card" id="settingsPanel"><div class="card-head"><div><h2>Settings</h2><p>How SafeNet turns the model's probability into a risk level</p></div></div>
+      <div class="ig-grid">
+        <div class="ig"><div class="ig-head"><span class="metric-icon">⚙</span><strong>Risk scoring</strong></div>
+          <p>Risk score = model phishing probability, plus a penalty for plain HTTP.</p>
+          <label for="stPenalty">HTTP penalty (points)</label><input type="number" id="stPenalty" min="0" max="50" step="1">
+          <div class="st-row">
+            <div><label for="stLow">Low up to</label><input type="number" id="stLow" min="1" max="98" step="1"></div>
+            <div><label for="stMedium">Medium up to</label><input type="number" id="stMedium" min="2" max="98" step="1"></div>
+            <div><label for="stHigh">High up to</label><input type="number" id="stHigh" min="3" max="99" step="1"></div>
+            <div><label>Critical</label><input type="number" id="stCritical" disabled></div>
+          </div>
+          <div class="st-scale" id="stScale"></div><div class="st-scale-labels"><span>0</span><span>100</span></div></div>
+        <div class="ig"><div class="ig-head"><span class="metric-icon">◈</span><strong>Domain lists</strong></div>
+          <p>One domain per line. Subdomains are included, so <code>example.com</code> also covers <code>www.example.com</code>.</p>
+          <label for="stTrusted">Trusted (always Low risk)</label><textarea id="stTrusted" spellcheck="false" placeholder="gla.ac.in&#10;github.com"></textarea>
+          <label for="stBlocked">Blocked (always Critical)</label><textarea id="stBlocked" spellcheck="false" placeholder="known-bad.example"></textarea></div>
+        <div class="ig"><div class="ig-head"><span class="metric-icon">▤</span><strong>Data</strong></div>
+          <p>Scans are stored locally in <code>backend/safenet.db</code> and feed threat intelligence and reports.</p>
+          <div class="ti-stats" style="padding:4px 0 6px"><div><b id="stScanCount">0</b>stored scans</div></div>
+          <div class="ig-btns"><button class="danger-btn" id="stClear" type="button">Clear scan history</button></div>
+          <div class="ig-status">Clearing removes every stored scan. Settings and integrations are kept. This cannot be undone.</div></div>
+      </div>
+      <div class="st-footer"><button class="primary" id="stSave" type="button">Save settings</button><button class="ghost" id="stReset" type="button">Restore defaults</button><span>Changes apply to new scans only.</span></div>
+    </section>
+    <footer class="footer"><span>© 2026 SafenetAI <span style="color:#24472e">·</span> Security, made visible.</span><span><i class="dot"></i> All demo systems operational <span style="color:#24472e">·</span> v0.9.0</span></footer>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><strong id="toastTitle">Notice</strong><p id="toastText"></p></div>
+<script>
+const kraken = (() => {
+  const svg = document.getElementById('kraken'), pupils = document.getElementById('pupils');
+  addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / innerWidth;
+    const dy = (e.clientY - (r.top + r.height * .35)) / innerHeight;
+    pupils.style.transform = `translate(${dx * 28}px,${dy * 16}px)`;
+  });
+  return { setMood: m => svg.dataset.mood = m }; // 'safe' | 'scan' | 'threat'
+})();
+const $=s=>document.querySelector(s);
+const toast=(title,msg)=>{ $('#toastTitle').textContent=title;$('#toastText').textContent=msg;$('#toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),4200); };
+const navLabels={overview:'Overview',scanner:'URL Scanner',threats:'Threat Intelligence',history:'Scan History',reports:'Reports',integrations:'Integrations',settings:'Settings'};
+document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+ const view=btn.dataset.view;$('#breadcrumb').textContent=navLabels[view]||'Overview';
+ if(view==='scanner'){ $('#urlInput').focus();$('#scannerPanel').scrollIntoView({behavior:'smooth',block:'center'}); }
+ else if(view==='history')$('#historyPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ else if(view==='threats'){loadThreats();$('#threatPanel').scrollIntoView({behavior:'smooth',block:'start'});}
+ else if(view==='reports'){loadReport();$('#reportsPanel').scrollIntoView({behavior:'smooth',block:'start'});}
+ else if(view==='integrations'){loadIntegrations();$('#integrationsPanel').scrollIntoView({behavior:'smooth',block:'start'});}
+ else if(view==='settings'){loadSettings();$('#settingsPanel').scrollIntoView({behavior:'smooth',block:'start'});}
+ if(window.innerWidth<700)$('#sidebar').classList.remove('open');
+}));
+$('#menuBtn').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
+$('#helpBtn').addEventListener('click',()=>toast('SafenetAI help','Paste a URL into the scanner to get a Random Forest risk assessment from the SafeNet backend.'));
+$('#notifBtn').addEventListener('click',()=>toast('Notifications','You are all caught up in this demo workspace.'));
+$('#viewThreats').addEventListener('click',()=>{document.querySelector('[data-view="threats"]').click()});
+$('#periodBtn').addEventListener('click',()=>toast('Activity range','The chart currently displays sample data for the last 7 days.'));
+function validUrl(raw){try{let u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);return ['http:','https:'].includes(u.protocol)&&u.hostname.includes('.')}catch(e){return false}}
+const API_URL='/api/analyze';
+// Map the backend risk_level (Low / Medium / High / Critical) to a table row
+function toScanRow(api){
+ let u;try{u=new URL(/^https?:\/\//i.test(api.url)?api.url:'https://'+api.url)}catch(e){u={href:api.url,hostname:api.url}}
+ const lvl=api.risk_level,cls=lvl==='Critical'||lvl==='High'?'danger':lvl==='Medium'?'warning':'safe';
+ // Domain lists override the model, so say so instead of showing only the level
+ const level=api.list_match==='blocked'?'Blocked':api.list_match==='trusted'?'Trusted':lvl+' risk';
+ return {url:u.href,host:u.hostname,score:Math.round(api.risk_score),level,cls,hits:api.indicators.length};
+}
+function scanToast(api,row){
+ if(api.list_match==='blocked')return['Blocked by your list · Critical risk',`${row.host} is on your blocked domains in Settings. Model alone: ${api.classification}, ${api.phishing_probability}% phishing.`];
+ if(api.list_match==='trusted')return['Trusted by your list · Low risk',`${row.host} is on your trusted domains in Settings. Model alone: ${api.classification}, ${api.phishing_probability}% phishing.`];
+ return[api.classification+' · '+api.risk_level+' risk',`Score ${row.score}/100 · phishing probability ${api.phishing_probability}%. ${api.recommendations[0]||''}`];
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addScan(result){
+ const tbody=$('#scanRows'),tr=document.createElement('tr'),riskClass=result.cls,scoreColor={danger:'#ff969e',warning:'#f1cc83',safe:'#91dfb0'}[result.cls];
+ tr.innerHTML=`<td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>${esc(result.host)}</strong><small>${esc(result.url)}</small></div></div></td><td><span class="badge ${riskClass}">${result.level}</span></td><td style="color:${scoreColor};font-weight:700">${String(result.score).padStart(2,'0')} / 100</td><td>${result.hits} indicator${result.hits===1?'':'s'}</td><td>Just now</td><td>···</td>`;
+ tbody.prepend(tr);while(tbody.children.length>8)tbody.lastElementChild.remove();
+ const n=Number($('#metricScans').textContent.replace(',',''))+1;$('#metricScans').textContent=n.toLocaleString('en-US');
+ $('#tableCount').textContent='Showing '+tbody.children.length+' recent scans';
+}
+const LEVEL_COLORS={Low:'#91dfb0',Medium:'#f1cc83',High:'#ffae7a',Critical:'#ff7c86'};
+function tiBar(label,right,pct,color,note){return `<div class="ti-bar"><div class="ti-bar-top"><span>${esc(label)}</span><span>${right}</span></div><div class="ti-track"><div class="ti-fill" style="width:${Math.max(pct,pct>0?3:0)}%;background:${color}"></div></div>${note?`<small>${esc(note)}</small>`:''}</div>`}
+function renderThreats(t){
+ $('#tiTotal').textContent=t.total_scans;$('#tiHigh').textContent=t.high_risk_scans;$('#tiPhish').textContent=t.phishing_scans;
+ const empty='<div class="ti-empty">No scans yet. Analyze a URL to build threat intelligence.</div>';
+ const total=t.total_scans||1;
+ $('#tiLevels').innerHTML=t.total_scans?['Critical','High','Medium','Low'].map(l=>{const n=t.levels[l]||0;return tiBar(l,n,n/total*100,LEVEL_COLORS[l])}).join(''):empty;
+ const maxSig=Math.max(1,...t.signals.map(x=>x.count));
+ $('#tiSignals').innerHTML=t.signals.length?t.signals.map(x=>tiBar(x.label,`${x.count} · ${x.high_risk_count} high-risk`,x.count/maxSig*100,x.high_risk_count?'#ff7c86':'#3df08a',x.description)).join(''):(t.total_scans?'<div class="ti-empty">No detection signals in scanned URLs.</div>':empty);
+ $('#tiDomains').innerHTML=t.top_domains.length?t.top_domains.map(d=>`<div class="ti-domain"><strong title="${esc(d.host)}">${esc(d.host)}</strong><span>${d.count}× · max ${Math.round(d.max_risk_score)}</span></div>`).join(''):'<div class="ti-empty">No high-risk domains detected yet.</div>';
+ const top=t.signals.filter(x=>x.high_risk_count).slice(0,3);
+ $('#signalList').innerHTML=top.length?top.map(x=>{const share=x.high_risk_count/Math.max(1,t.high_risk_scans),cls=share>=.6?['','']:share>=.3?['amber','mid']:['neutral','mid'];
+  return `<div class="risk-row"><div class="risk-icon ${cls[0]}">⚠</div><div class="risk-main"><strong>${esc(x.label)}</strong><small>${esc(x.description)}</small></div><div class="risk-score ${cls[1]}">${x.high_risk_count}/${t.high_risk_scans}</div></div>`}).join(''):'<div class="ti-empty" style="padding:12px 0">No high-risk scans yet.</div>';
+}
+async function loadThreats(){
+ try{const res=await fetch('/api/threats');const t=await res.json();if(!res.ok||t.error)throw new Error(t.error||('HTTP '+res.status));renderThreats(t);}
+ catch(err){$('#signalList').innerHTML=$('#tiSignals').innerHTML='<div class="ti-empty">Threat intelligence unavailable ('+esc(err.message)+').</div>';}
+}
+$('#refreshThreats').addEventListener('click',loadThreats);
+// ----- Reports -----
+let reportDays='7';
+async function loadReport(){
+ const q='?days='+reportDays;$('#rpPrint').href='/report'+q;$('#rpCsv').href='/api/reports/csv'+q;
+ try{const res=await fetch('/api/reports'+q);const r=await res.json();if(!res.ok||r.error)throw new Error(r.error||res.status);
+  const s=r.summary;$('#rpTotal').textContent=s.total_scans;$('#rpHigh').textContent=s.high_risk_scans;$('#rpPhish').textContent=s.phishing_scans;$('#rpAvg').textContent=s.avg_risk_score;}
+ catch(err){toast('Reports unavailable',err.message)}
+}
+document.querySelectorAll('#reportPeriod button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('#reportPeriod button').forEach(x=>x.classList.remove('active'));b.classList.add('active');reportDays=b.dataset.days;loadReport();
+}));
+// ----- Integrations -----
+function showWebhook(w){
+ $('#whUrl').value=w.url;$('#whLevel').value=w.min_level;$('#whEnabled').checked=w.enabled;
+ const on=w.enabled&&w.url;$('#whBadge').textContent=on?'Active':'Off';$('#whBadge').className='badge '+(on?'safe':'unknown');
+ $('#whStatus').textContent=w.last_status?`Last delivery: ${w.last_status} · ${new Date(w.last_sent_at).toLocaleString()}`:(on?'No alerts sent yet.':'');
+}
+async function loadIntegrations(){
+ $('#apiSnippet').textContent=`curl -X POST ${location.origin}/api/analyze \\\n  -H "Content-Type: application/json" \\\n  -d '{"url":"https://example.com"}'`;
+ try{const res=await fetch('/api/integrations');const d=await res.json();showWebhook(d.webhook)}catch(err){$('#whStatus').textContent='Could not load settings ('+err.message+').'}
+}
+async function saveWebhook(){
+ const res=await fetch('/api/integrations/webhook',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:$('#whUrl').value.trim(),min_level:$('#whLevel').value,enabled:$('#whEnabled').checked})});
+ const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);showWebhook(d);return d;
+}
+$('#whSave').addEventListener('click',async()=>{try{await saveWebhook();toast('Webhook saved',$('#whEnabled').checked?'High-risk scans will be posted to your webhook.':'Alerts are turned off.')}catch(err){toast('Could not save webhook',err.message)}});
+$('#whTest').addEventListener('click',async()=>{
+ const btn=$('#whTest');btn.disabled=true;btn.textContent='Sending…';
+ try{await saveWebhook();const res=await fetch('/api/integrations/webhook/test',{method:'POST'});const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);showWebhook(d.webhook);toast('Test alert',d.status)}
+ catch(err){toast('Test failed',err.message)}finally{btn.disabled=false;btn.textContent='Send test'}
+});
+// ----- Settings -----
+const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
+function drawScale(){
+ const lo=+$('#stLow').value||0,me=+$('#stMedium').value||0,hi=+$('#stHigh').value||0;
+ $('#stCritical').value=hi<100?hi+1:'';
+ const ok=lo>0&&lo<me&&me<hi&&hi<100;
+ $('#stScale').innerHTML=ok?[[lo,'Low'],[me-lo,'Medium'],[hi-me,'High'],[100-hi,'Critical']].map(([w,l])=>`<span title="${l}" style="width:${w}%;background:${LEVEL_COLORS[l]}"></span>`).join(''):'<span style="width:100%;background:#4a2c32"></span>';
+}
+function showSettings(st){
+ $('#stPenalty').value=st.http_penalty;$('#stLow').value=st.low_max;$('#stMedium').value=st.medium_max;$('#stHigh').value=st.high_max;
+ $('#stTrusted').value=st.trusted_domains.join('\n');$('#stBlocked').value=st.blocked_domains.join('\n');drawScale();
+}
+async function loadScanCount(){try{const t=await (await fetch('/api/threats')).json();$('#stScanCount').textContent=t.total_scans}catch(e){}}
+async function loadSettings(){
+ try{const res=await fetch('/api/settings');const st=await res.json();if(!res.ok)throw new Error(st.error||res.status);showSettings(st)}catch(err){toast('Settings unavailable',err.message)}
+ loadScanCount();
+}
+['#stLow','#stMedium','#stHigh'].forEach(id=>$(id).addEventListener('input',drawScale));
+$('#stSave').addEventListener('click',async()=>{
+ const body={http_penalty:+$('#stPenalty').value,low_max:+$('#stLow').value,medium_max:+$('#stMedium').value,high_max:+$('#stHigh').value,trusted_domains:lines($('#stTrusted').value),blocked_domains:lines($('#stBlocked').value)};
+ try{const res=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const st=await res.json();if(!res.ok)throw new Error(st.error||res.status);
+  showSettings(st);toast('Settings saved',`${st.trusted_domains.length} trusted, ${st.blocked_domains.length} blocked domains. New scans use these settings.`)}
+ catch(err){toast('Could not save settings',err.message)}
+});
+$('#stReset').addEventListener('click',async()=>{
+ if(!confirm('Restore default scoring and empty both domain lists?'))return;
+ try{const st=await (await fetch('/api/settings/reset',{method:'POST'})).json();showSettings(st);toast('Defaults restored','HTTP penalty 10 · Low ≤30 · Medium ≤50 · High ≤75.')}catch(err){toast('Could not restore defaults',err.message)}
+});
+$('#stClear').addEventListener('click',async()=>{
+ if(!confirm('Delete every stored scan? Threat intelligence and reports will start from zero. This cannot be undone.'))return;
+ try{const d=await (await fetch('/api/scans',{method:'DELETE'})).json();toast('Scan history cleared',`${d.deleted} scan${d.deleted===1?'':'s'} deleted.`);loadScanCount();loadThreats();loadReport()}catch(err){toast('Could not clear history',err.message)}
+});
+loadReport();loadIntegrations();loadSettings();
+loadThreats();
+$('#scanForm').addEventListener('submit',async e=>{
+ e.preventDefault();const raw=$('#urlInput').value.trim();if(!validUrl(raw)){toast('Check the URL','Enter a valid domain or an http(s) URL, such as example.com.');return}
+ kraken.setMood('scan');const btn=$('#scanBtn');btn.disabled=true;btn.innerHTML='<span>◌</span> Analyzing…';
+ try{
+  const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:raw})});
+  const data=await res.json();
+  if(!res.ok||data.error)throw new Error(data.error||('HTTP '+res.status));
+  const row=toScanRow(data);addScan(row);loadThreats();loadReport();loadScanCount();
+  kraken.setMood(row.cls==='safe'?'safe':'threat');clearTimeout(window.krTimer);window.krTimer=setTimeout(()=>kraken.setMood('safe'),5000);
+  toast(...scanToast(data,row));
+  $('#urlInput').value='';
+ }catch(err){kraken.setMood('safe');const detail=err instanceof TypeError?'Could not reach the SafeNet backend ('+err.message+'). Start it with: python backend/app.py':'The backend could not analyze this URL: '+err.message;toast('Unable to analyze',detail);}
+ finally{btn.disabled=false;btn.innerHTML='<span>⌕</span> Scan URL <span>→</span>';}
+});
+$('#exportBtn').addEventListener('click',()=>{
+ const rows=[['URL','Risk level','Risk score','Detection signals','Scanned']];
+ document.querySelectorAll('#scanRows tr').forEach(tr=>rows.push(Array.from(tr.querySelectorAll('td')).slice(0,5).map(td=>td.innerText.replace(/\s+/g,' ').trim())));
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='safenetai-scan-history-demo.csv';a.click();URL.revokeObjectURL(a.href);toast('Export prepared','Downloaded the visible demo scan rows as CSV.');
+});
+$('#page2').addEventListener('click',()=>toast('Pagination','Additional pages require a connected backend data source.'));
+$('#dateLabel').textContent=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+</script>
+</body>
+</html>
