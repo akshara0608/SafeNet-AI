@@ -46,13 +46,12 @@ DEFAULT_SETTINGS = {
     "blocked_domains": [],
 }
 
-
 # ============================================================
 # RISK SCORE CALCULATION
 # ============================================================
 
 def calculate_risk(ml_phishing_probability, is_https, settings=None,
-                   pattern_points=0):
+                    pattern_points=0):
     """
     Calculate final SafeNet risk score.
 

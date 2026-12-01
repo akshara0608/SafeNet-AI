@@ -140,7 +140,7 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
     <button data-view="settings"><span class="ico">⚙</span>Settings</button>
   </nav>
   <div class="side-bottom">
-    <div class="status-card"><div class="status-head"><span class="dot"></span>Protection systems operational</div><p>Last system check · 2 minutes ago</p></div>
+    <div class="status-card"><div class="status-head"><span class="dot"></span><span id="systemStatus">Checking systems...</span></div><p id="lastSystemCheck">Checking backend...</p></div>
     <div class="profile"><div class="avatar">SA</div><div><strong>Security Analyst</strong><small>Admin workspace</small></div><span class="more">•••</span></div>
   </div>
 </aside>
@@ -242,13 +242,9 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
       </div>
     </section>
     <section class="card table-card" id="historyPanel"><div class="card-head"><div><h2>Recent URL scans</h2><p>Latest analysis activity across your workspace</p></div><button class="text-btn" id="exportBtn">↧ Export CSV</button></div>
-      <div class="table-scroll"><table><thead><tr><th>URL / Domain</th><th>Risk level</th><th>Risk score</th><th>Detection signals</th><th>Scanned</th><th></th></tr></thead><tbody id="scanRows">
-        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>secure-account-verify.example</strong><small>https://secure-account-verify.example/login</small></div></div></td><td><span class="badge danger">Malicious</span></td><td style="color:#ff969e;font-weight:700">98 / 100</td><td>4 indicators</td><td>2 min ago</td><td>···</td></tr>
-        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>billing-update.example</strong><small>https://billing-update.example/portal</small></div></div></td><td><span class="badge warning">Suspicious</span></td><td style="color:#f1cc83;font-weight:700">72 / 100</td><td>3 indicators</td><td>18 min ago</td><td>···</td></tr>
-        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>docs.example.org</strong><small>https://docs.example.org/resources</small></div></div></td><td><span class="badge safe">Low risk</span></td><td style="color:#91dfb0;font-weight:700">08 / 100</td><td>0 indicators</td><td>42 min ago</td><td>···</td></tr>
-        <tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>account-support.example</strong><small>https://account-support.example/auth</small></div></div></td><td><span class="badge danger">Malicious</span></td><td style="color:#ff969e;font-weight:700">91 / 100</td><td>5 indicators</td><td>1 hr ago</td><td>···</td></tr>
+      <div class="table-scroll"><table><thead><tr><th>URL / Domain</th><th>Risk level</th><th>Risk score</th><th>Detection signals</th><th>Scanned</th><th></th></tr></thead><tbody id="scanRows"><tr><td colspan="6">Loading recent scans...</td></tr>
       </tbody></table></div>
-      <div class="table-footer"><span id="tableCount">Showing 4 of 12846 scans · Demo data</span><div class="pagination"><button>‹</button><button class="active">1</button><button id="page2">2</button><button>3</button><button>···</button><button>›</button></div></div>
+      <div class="table-footer"><span id="tableCount">Loading scan history...</span><div class="pagination" id="scanPagination" aria-label="Scan history pages"></div></div>
     </section>
     <section class="card table-card" id="reportsPanel"><div class="card-head"><div><h2>Reports</h2><p>Summaries and exports of scans stored on this backend</p></div>
         <div class="period" id="reportPeriod"><button class="text-btn" data-days="1">24 h</button><button class="text-btn active" data-days="7">7 days</button><button class="text-btn" data-days="30">30 days</button><button class="text-btn" data-days="all">All time</button></div></div>
@@ -349,12 +345,91 @@ function scanToast(api,row){
  return[api.classification+' · '+api.risk_level+' risk',`Score ${row.score}/100 · phishing probability ${api.phishing_probability}%. ${api.recommendations[0]||''}`];
 }
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function addScan(result){
- const tbody=$('#scanRows'),tr=document.createElement('tr'),riskClass=result.cls,scoreColor={danger:'#ff969e',warning:'#f1cc83',safe:'#91dfb0'}[result.cls];
- tr.innerHTML=`<td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>${esc(result.host)}</strong><small>${esc(result.url)}</small></div></div></td><td><span class="badge ${riskClass}">${result.level}</span></td><td style="color:${scoreColor};font-weight:700">${String(result.score).padStart(2,'0')} / 100</td><td>${result.hits} indicator${result.hits===1?'':'s'}</td><td>Just now</td><td>···</td>`;
- tbody.prepend(tr);while(tbody.children.length>8)tbody.lastElementChild.remove();
- const n=Number($('#metricScans').textContent.replace(',',''))+1;$('#metricScans').textContent=n.toLocaleString('en-US');
- $('#tableCount').textContent='Showing '+tbody.children.length+' recent scans';
+const relativeTimeFormat=new Intl.RelativeTimeFormat(undefined,{numeric:'auto'});
+function formatRelativeTime(timestamp){
+ if(!Number.isFinite(timestamp))return 'Unknown time';
+ const age=Date.now()-timestamp;
+ if(Math.abs(age)<60000)return 'Just now';
+ for(const [unit,milliseconds] of [['year',31536000000],['month',2592000000],['day',86400000],['hour',3600000],['minute',60000],['second',1000]]){
+  if(Math.abs(age)>=milliseconds)return relativeTimeFormat.format(-Math.round(age/milliseconds),unit);
+ }
+ return 'Just now';
+}
+function updateRelativeTimes(){
+ document.querySelectorAll('#scanRows time[data-timestamp]').forEach(time=>{
+  time.textContent=formatRelativeTime(Number(time.dataset.timestamp));
+ });
+ const checkedAt=Number($('#lastSystemCheck').dataset.timestamp);
+ if(checkedAt)$('#lastSystemCheck').textContent='Last system check · '+formatRelativeTime(checkedAt);
+}
+async function checkSystemStatus(){
+ const status=$('#systemStatus'),lastCheck=$('#lastSystemCheck');
+ try{
+  const res=await fetch('/api/health',{cache:'no-store'}),data=await res.json();
+  if(!res.ok||data.status!=='success')throw new Error(data.message||('HTTP '+res.status));
+  status.textContent='Protection systems operational';lastCheck.dataset.timestamp=String(Date.now());updateRelativeTimes();
+ }catch(err){
+  status.textContent='Backend unavailable';lastCheck.textContent='System health check failed';delete lastCheck.dataset.timestamp;
+ }
+}
+const HISTORY_PAGE_SIZE=8;
+let scanHistory=[];
+let scanHistoryPage=1;
+function renderHistoryPagination(pageCount){
+ const pagination=$('#scanPagination');
+ if(pageCount<=1){pagination.innerHTML='';return}
+ let pages;
+ if(pageCount<=5)pages=Array.from({length:pageCount},(_,i)=>i+1);
+ else if(scanHistoryPage<=3)pages=[1,2,3,4,'ellipsis',pageCount];
+ else if(scanHistoryPage>=pageCount-2)pages=[1,'ellipsis',pageCount-3,pageCount-2,pageCount-1,pageCount];
+ else pages=[1,'ellipsis',scanHistoryPage-1,scanHistoryPage,scanHistoryPage+1,'ellipsis',pageCount];
+ const pageButtons=pages.map(page=>page==='ellipsis'
+  ?'<span aria-hidden="true">…</span>'
+  :`<button type="button" data-page="${page}" aria-label="Page ${page}" aria-current="${page===scanHistoryPage?'page':'false'}" class="${page===scanHistoryPage?'active':''}">${page}</button>`
+ ).join('');
+ pagination.innerHTML=`<button type="button" data-page="${Math.max(1,scanHistoryPage-1)}" aria-label="Previous page" ${scanHistoryPage===1?'disabled':''}>‹</button>${pageButtons}<button type="button" data-page="${Math.min(pageCount,scanHistoryPage+1)}" aria-label="Next page" ${scanHistoryPage===pageCount?'disabled':''}>›</button>`;
+}
+function renderScanHistory(){
+ const tbody=$('#scanRows');
+ const total=scanHistory.length,pageCount=Math.ceil(total/HISTORY_PAGE_SIZE);
+ scanHistoryPage=Math.min(scanHistoryPage,Math.max(pageCount,1));
+ const start=(scanHistoryPage-1)*HISTORY_PAGE_SIZE;
+ const scans=scanHistory.slice(start,start+HISTORY_PAGE_SIZE);
+ if(!scans.length){
+   tbody.innerHTML='<tr><td colspan="6">No scans yet. Analyze a URL to see results here.</td></tr>';
+ }else{
+   tbody.innerHTML=scans.map(scan=>{
+    const row=toScanRow(scan),timestamp=Date.parse(scan.scanned_at);
+    const color={danger:'#ff969e',warning:'#f1cc83',safe:'#91dfb0'}[row.cls];
+    const time=Number.isFinite(timestamp)
+     ?`<time data-timestamp="${timestamp}" datetime="${new Date(timestamp).toISOString()}" title="${esc(new Date(timestamp).toLocaleString())}">${esc(formatRelativeTime(timestamp))}</time>`
+     :'Unknown time';
+    return `<tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>${esc(row.host)}</strong><small>${esc(row.url)}</small></div></div></td><td><span class="badge ${row.cls}">${esc(row.level)}</span></td><td style="color:${color};font-weight:700">${String(row.score).padStart(2,'0')} / 100</td><td>${row.hits} indicator${row.hits===1?'':'s'}</td><td>${time}</td><td>···</td></tr>`;
+   }).join('');
+ }
+ $('#tableCount').textContent=total?`Showing ${start+1}–${start+scans.length} of ${total} scans`:'Showing 0 of 0 scans';
+ renderHistoryPagination(pageCount);
+ updateRelativeTimes();
+}
+$('#scanPagination').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-page]');
+ if(!button||button.disabled)return;
+ const page=Number(button.dataset.page);
+ if(!Number.isInteger(page)||page<1||page>Math.ceil(scanHistory.length/HISTORY_PAGE_SIZE))return;
+ scanHistoryPage=page;
+ renderScanHistory();
+});
+async function loadScanHistory(){
+ try{
+  const res=await fetch('/api/reports?days=all'),data=await res.json();
+  if(!res.ok||data.error)throw new Error(data.error||('HTTP '+res.status));
+  scanHistory=data.scans||[];
+  scanHistoryPage=1;
+  renderScanHistory();
+ }catch(err){
+  $('#scanRows').innerHTML=`<tr><td colspan="6">Could not load scan history: ${esc(err.message)}</td></tr>`;
+  $('#tableCount').textContent='Scan history unavailable';
+ }
 }
 const LEVEL_COLORS={Low:'#91dfb0',Medium:'#f1cc83',High:'#ffae7a',Critical:'#ff7c86'};
 function tiBar(label,right,pct,color,note){return `<div class="ti-bar"><div class="ti-bar-top"><span>${esc(label)}</span><span>${right}</span></div><div class="ti-track"><div class="ti-fill" style="width:${Math.max(pct,pct>0?3:0)}%;background:${color}"></div></div>${note?`<small>${esc(note)}</small>`:''}</div>`}
@@ -375,6 +450,9 @@ async function loadThreats(){
  catch(err){$('#signalList').innerHTML=$('#tiSignals').innerHTML='<div class="ti-empty">Threat intelligence unavailable ('+esc(err.message)+').</div>';}
 }
 $('#refreshThreats').addEventListener('click',loadThreats);
+checkSystemStatus();loadScanHistory();
+setInterval(checkSystemStatus,60000);
+setInterval(updateRelativeTimes,15000);
 // ----- Reports -----
 let reportDays='7';
 async function loadReport(){
@@ -436,7 +514,7 @@ $('#stReset').addEventListener('click',async()=>{
 });
 $('#stClear').addEventListener('click',async()=>{
  if(!confirm('Delete every stored scan? Threat intelligence and reports will start from zero. This cannot be undone.'))return;
- try{const d=await (await fetch('/api/scans',{method:'DELETE'})).json();toast('Scan history cleared',`${d.deleted} scan${d.deleted===1?'':'s'} deleted.`);loadScanCount();loadThreats();loadReport()}catch(err){toast('Could not clear history',err.message)}
+ try{const d=await (await fetch('/api/scans',{method:'DELETE'})).json();toast('Scan history cleared',`${d.deleted} scan${d.deleted===1?'':'s'} deleted.`);loadScanHistory();loadScanCount();loadThreats();loadReport()}catch(err){toast('Could not clear history',err.message)}
 });
 loadReport();loadIntegrations();loadSettings();
 loadThreats();
@@ -447,7 +525,7 @@ $('#scanForm').addEventListener('submit',async e=>{
   const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:raw})});
   const data=await res.json();
   if(!res.ok||data.error)throw new Error(data.error||('HTTP '+res.status));
-  const row=toScanRow(data);addScan(row);loadThreats();loadReport();loadScanCount();
+  const row=toScanRow(data);loadScanHistory();loadThreats();loadReport();loadScanCount();
   kraken.setMood(row.cls==='safe'?'safe':'threat');clearTimeout(window.krTimer);window.krTimer=setTimeout(()=>kraken.setMood('safe'),5000);
   toast(...scanToast(data,row));
   $('#urlInput').value='';
@@ -458,9 +536,8 @@ $('#exportBtn').addEventListener('click',()=>{
  const rows=[['URL','Risk level','Risk score','Detection signals','Scanned']];
  document.querySelectorAll('#scanRows tr').forEach(tr=>rows.push(Array.from(tr.querySelectorAll('td')).slice(0,5).map(td=>td.innerText.replace(/\s+/g,' ').trim())));
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
- const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='safenetai-scan-history-demo.csv';a.click();URL.revokeObjectURL(a.href);toast('Export prepared','Downloaded the visible demo scan rows as CSV.');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='safenetai-scan-history.csv';a.click();URL.revokeObjectURL(a.href);toast('Export prepared','Downloaded the visible scan history as CSV.');
 });
-$('#page2').addEventListener('click',()=>toast('Pagination','Additional pages require a connected backend data source.'));
 $('#dateLabel').textContent=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 </script>
 </body>
