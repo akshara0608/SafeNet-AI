@@ -115,7 +115,11 @@ if __name__ == "__main__":
 
     for url in test_urls:
         result = analyze(url)
-        tag = "[PHISHING]" if result["is_phishing"] else "[LEGITIMATE]"
+        tag = {
+            "Phishing": "[PHISHING]",
+            "Suspicious": "[SUSPICIOUS]",
+            "Legitimate": "[LEGITIMATE]",
+        }[result["classification"]]
 
         print(f"\nURL             : {result['url']}")
         print(f"Classification  : {tag} {result['classification']}")

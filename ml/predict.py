@@ -47,6 +47,14 @@ MODEL_PATH = os.path.join(
     "safenet_model_v2.pkl"
 )
 
+def classify_phishing_probability(probability: float) -> str:
+    """Map phishing probability to the user-facing three-level class."""
+    if probability < 30:
+        return "Legitimate"
+    if probability < 70:
+        return "Suspicious"
+    return "Phishing"
+
 
 # ============================================================
 # RANDOM FOREST PREDICTOR
@@ -172,8 +180,6 @@ class SafeNetRFPredictor:
         # 5. Make prediction
         # ----------------------------------------------------
 
-        pred_label = self.model.predict(feature_df)[0]
-
         # ----------------------------------------------------
         # 6. Get prediction probabilities
         # ----------------------------------------------------
@@ -207,16 +213,11 @@ class SafeNetRFPredictor:
         )
 
         # ----------------------------------------------------
-        # 8. Determine final classification
+        # 8. Classify probability bands: [0, 30), [30, 70), [70, 100]
         # ----------------------------------------------------
 
-        is_phishing = bool(pred_label == 0)
-
-        classification = (
-            "Phishing"
-            if is_phishing
-            else "Legitimate"
-        )
+        classification = classify_phishing_probability(phishing_prob)
+        is_phishing = classification == "Phishing"
 
         # ----------------------------------------------------
         # 9. Return prediction result
@@ -358,11 +359,11 @@ if __name__ == "__main__":
             # Status tag
             # ------------------------------------------------
 
-            status_tag = (
-                "[PHISHING]"
-                if result["is_phishing"]
-                else "[LEGITIMATE]"
-            )
+            status_tag = {
+                "Phishing": "[PHISHING]",
+                "Suspicious": "[SUSPICIOUS]",
+                "Legitimate": "[LEGITIMATE]",
+            }[result["prediction"]]
 
             # ------------------------------------------------
             # Print URL

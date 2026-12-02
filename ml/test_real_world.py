@@ -102,11 +102,7 @@ def test_urls(predictor, urls, expected_label):
 
             result = predictor.predict(url)
 
-            predicted_label = (
-                "Phishing"
-                if result["is_phishing"]
-                else "Legitimate"
-            )
+            predicted_label = result["prediction"]
 
             correct = predicted_label == expected_label
 
@@ -185,10 +181,8 @@ if __name__ == "__main__":
 
     for result in legitimate_results:
 
-        status = (
-            "PASS"
-            if result["correct"]
-            else "FAIL"
+        status = "REVIEW" if result["predicted"] == "Suspicious" else (
+            "PASS" if result["correct"] else "FAIL"
         )
 
         print(
@@ -229,10 +223,8 @@ if __name__ == "__main__":
 
     for result in phishing_results:
 
-        status = (
-            "PASS"
-            if result["correct"]
-            else "FAIL"
+        status = "REVIEW" if result["predicted"] == "Suspicious" else (
+            "PASS" if result["correct"] else "FAIL"
         )
 
         print(
@@ -267,18 +259,22 @@ if __name__ == "__main__":
     )
 
     total = len(all_results)
-
-    correct = sum(
+    review_count = sum(
         1
         for result in all_results
-        if result["correct"]
+        if result["predicted"] == "Suspicious"
     )
-
-    incorrect = total - correct
+    definitive_results = [
+        result
+        for result in all_results
+        if result["predicted"] != "Suspicious"
+    ]
+    correct = sum(1 for result in definitive_results if result["correct"])
+    incorrect = len(definitive_results) - correct
 
     accuracy = (
-        (correct / total) * 100
-        if total > 0
+        (correct / len(definitive_results)) * 100
+        if definitive_results
         else 0
     )
 
@@ -293,19 +289,23 @@ if __name__ == "__main__":
     legitimate_correct = sum(
         1
         for result in legitimate_results
-        if result["correct"]
+        if result["predicted"] == "Legitimate"
     )
 
-    legitimate_false_positives = (
-        legitimate_total -
-        legitimate_correct
+    legitimate_reviews = sum(
+        1 for result in legitimate_results
+        if result["predicted"] == "Suspicious"
+    )
+    legitimate_false_positives = sum(
+        1 for result in legitimate_results
+        if result["predicted"] == "Phishing"
     )
 
     legitimate_accuracy = (
         legitimate_correct /
-        legitimate_total *
+        (legitimate_total - legitimate_reviews) *
         100
-        if legitimate_total > 0
+        if legitimate_total > legitimate_reviews
         else 0
     )
 
@@ -320,19 +320,23 @@ if __name__ == "__main__":
     phishing_correct = sum(
         1
         for result in phishing_results
-        if result["correct"]
+        if result["predicted"] == "Phishing"
     )
 
-    phishing_false_negatives = (
-        phishing_total -
-        phishing_correct
+    phishing_reviews = sum(
+        1 for result in phishing_results
+        if result["predicted"] == "Suspicious"
+    )
+    phishing_false_negatives = sum(
+        1 for result in phishing_results
+        if result["predicted"] == "Legitimate"
     )
 
     phishing_accuracy = (
         phishing_correct /
-        phishing_total *
+        (phishing_total - phishing_reviews) *
         100
-        if phishing_total > 0
+        if phishing_total > phishing_reviews
         else 0
     )
 
@@ -354,6 +358,10 @@ if __name__ == "__main__":
 
     print(
         f"Incorrect Predictions   : {incorrect}"
+    )
+
+    print(
+        f"Needs Manual Review     : {review_count}"
     )
 
     print(

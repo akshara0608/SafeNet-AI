@@ -208,22 +208,16 @@ def generate_indicators(
     # ML indicator
     # --------------------------------------------------------
 
-    if ml_phishing_probability >= 75:
+    if ml_phishing_probability >= 70:
 
         indicators.append(
-            "Random Forest detected strong phishing characteristics."
+            "The model estimates at least a 70% phishing probability."
         )
 
-    elif ml_phishing_probability >= 50:
+    elif ml_phishing_probability >= 30:
 
         indicators.append(
-            "URL contains characteristics associated with phishing."
-        )
-
-    elif ml_phishing_probability >= 25:
-
-        indicators.append(
-            "URL has some suspicious characteristics."
+            "The model estimates a moderate phishing probability; verify the URL."
         )
 
     else:
@@ -330,10 +324,10 @@ def generate_recommendations(
     # Strong ML warning
     # --------------------------------------------------------
 
-    if ml_phishing_probability >= 75:
+    if ml_phishing_probability >= 70:
 
         recommendations.append(
-            "The Random Forest model gives this URL a high phishing probability."
+            "The Random Forest model gives this URL at least a 70% phishing probability."
         )
 
     return recommendations
