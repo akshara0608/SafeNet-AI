@@ -42,6 +42,23 @@ legitimate_urls = [
     "https://www.instagram.com",
     "https://www.facebook.com",
 
+    # Apex hosts and Chrome-normalized root URLs
+    "https://google.com/",
+    "https://youtube.com/",
+    "https://github.com/",
+    "https://microsoft.com/",
+    "https://apple.com/",
+    "https://amazon.in/",
+    "https://wikipedia.org/",
+    "https://linkedin.com/",
+    "https://instagram.com/",
+    "https://facebook.com/",
+    "https://www.google.com/search?q=weather",
+    "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://github.com/akshara0608/SafeNet-AI",
+    "https://www.microsoft.com/en-us/",
+    "https://en.wikipedia.org/wiki/Main_Page",
+
     # HTTP legitimate
     "http://www.google.com",
     "http://www.youtube.com",
@@ -360,12 +377,23 @@ if __name__ == "__main__":
         f"Incorrect Predictions   : {incorrect}"
     )
 
+    definitive_coverage = (
+        len(definitive_results) / total * 100
+        if total
+        else 0
+    )
+
+    print(
+        f"Definitive Coverage      : "
+        f"{definitive_coverage:.2f}%"
+    )
+
     print(
         f"Needs Manual Review     : {review_count}"
     )
 
     print(
-        f"Overall Accuracy        : "
+        f"Accuracy on Definitive  : "
         f"{accuracy:.2f}%"
     )
 
@@ -387,7 +415,7 @@ if __name__ == "__main__":
     )
 
     print(
-        f"Legitimate Accuracy     : "
+        f"Legitimate Accuracy*    : "
         f"{legitimate_accuracy:.2f}%"
     )
 
@@ -409,9 +437,11 @@ if __name__ == "__main__":
     )
 
     print(
-        f"Phishing Detection Rate : "
+        f"Phishing Detection*     : "
         f"{phishing_accuracy:.2f}%"
     )
+
+    print("*Excludes URLs marked Suspicious for manual review.")
 
     print("\n====================================================")
     print("              VALIDATION COMPLETE")

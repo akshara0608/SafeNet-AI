@@ -1,4 +1,16 @@
 const API_URL = "http://127.0.0.1:5000/api/analyze";
+const REQUEST_TIMEOUT_MS = 30000;
+
+// Clean the URL before sending so it matches what you'd type on the website
+function normalizeUrl(rawUrl) {
+    try {
+        const u = new URL(rawUrl.trim());
+        u.hash = ""; // fragments are never sent to servers and only add noise
+        return u.toString();
+    } catch {
+        return rawUrl.trim();
+    }
+}
 
 document.addEventListener("DOMContentLoaded", () => {
     const websiteUrl = document.getElementById("websiteUrl");
@@ -6,9 +18,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const result = document.getElementById("result");
     let activeUrl = "";
 
+    result.style.whiteSpace = "pre-line";
     checkButton.disabled = true;
+
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        activeUrl = tabs[0] && tabs[0].url ? tabs[0].url : "";
+        const rawUrl = tabs[0] && tabs[0].url ? tabs[0].url : "";
+        activeUrl = normalizeUrl(rawUrl);
         websiteUrl.textContent = activeUrl || "Unable to read the current website.";
 
         if (!/^https?:\/\//i.test(activeUrl)) {
@@ -28,20 +43,36 @@ document.addEventListener("DOMContentLoaded", () => {
         checkButton.textContent = "SCANNING...";
         result.textContent = "Checking this website...";
 
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
         try {
+            console.log("Sending URL to backend:", activeUrl); // compare with the website's request
+
             const response = await fetch(API_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url: activeUrl })
+                body: JSON.stringify({ url: activeUrl }),
+                cache: "no-store",
+                signal: controller.signal
             });
-            const data = await response.json();
+
+            let data;
+            try {
+                data = await response.json();
+            } catch {
+                throw new Error(`Backend returned an invalid response (HTTP ${response.status}).`);
+            }
 
             if (!response.ok) {
                 throw new Error(data.error || `Backend returned HTTP ${response.status}.`);
             }
 
+            console.log("Backend response:", data);
+
+            const score = Number.isFinite(Number(data.risk_score)) ? Math.round(Number(data.risk_score)) : "N/A";
             const details = [
-                `${data.classification} — ${data.risk_level} risk (${Math.round(data.risk_score)}/100)`,
+                `${data.classification} — ${data.risk_level} risk (${score}/100)`,
                 `Phishing probability: ${data.phishing_probability}%`,
                 "",
                 ...(data.indicators || []).map((item) => `• ${item}`),
@@ -49,13 +80,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 `Recommendation: ${(data.recommendations || [])[0] || "Review the website carefully."}`
             ];
             result.textContent = details.join("\n");
-            result.style.whiteSpace = "pre-line";
         } catch (error) {
-            const message = error instanceof TypeError
-                ? `${error.message} Check that the backend is running at 127.0.0.1:5000.`
-                : error.message;
+            let message;
+            if (error.name === "AbortError") {
+                message = "The scan timed out. The backend may be slow or not responding.";
+            } else if (error instanceof TypeError) {
+                message = `${error.message}. Check that the backend is running at 127.0.0.1:5000 and CORS is enabled.`;
+            } else {
+                message = error.message;
+            }
             result.textContent = `Scan failed: ${message}`;
         } finally {
+            clearTimeout(timer);
             checkButton.disabled = false;
             checkButton.textContent = "🛡️ SCAN WEBSITE";
         }

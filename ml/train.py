@@ -42,7 +42,7 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURRENT_DIR not in sys.path:
     sys.path.append(CURRENT_DIR)
 
-from fast_feature_extractor import extract_fast_features
+from fast_feature_extractor import MODEL_FEATURES, extract_fast_features
 
 
 DATASET_PATH = os.path.join(
@@ -77,25 +77,7 @@ TEST_SIZE = 0.20
 # FEATURES
 # ============================================================
 
-EXPECTED_FEATURES = [
-    "url_length",
-    "hostname_length",
-    "has_ip_address",
-    "subdomain_depth",
-    "digit_count",
-    "letter_count",
-    "dot_count",
-    "slash_count",
-    "hyphen_count",
-    "underscore_count",
-    "equals_count",
-    "question_mark_count",
-    "ampersand_count",
-    "at_count",
-    "percent_count",
-    "special_char_count",
-    "entropy"
-]
+EXPECTED_FEATURES = list(MODEL_FEATURES)
 
 
 # ============================================================

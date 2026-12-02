@@ -26,7 +26,7 @@ def analyze(url: str, settings: dict = None) -> dict:
     Complete SafeNet URL Security Analysis.
 
     Pipeline:
-    1. Random Forest hostname classification (model V3).
+    1. Random Forest hostname classification.
     2. URL pattern signals (path keywords, @, shorteners, ports) and
        popular-domain reputation (Tranco top 100k).
     3. HTTPS security analysis.

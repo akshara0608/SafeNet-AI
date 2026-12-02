@@ -3,7 +3,8 @@ SafeNet-AI Model Inference Module
 
 Model: Random Forest Classifier
 
-Uses the same 17 fast URL-based features that were used during training.
+Uses hostname-only features so harmless URL paths and query strings do not
+change the model prediction.
 
 No WHOIS, DNS, SSL, or internet requests are required.
 
@@ -65,23 +66,9 @@ class SafeNetRFPredictor:
     Random Forest-based URL safety predictor.
 
     Model features:
-        1.  url_length
-        2.  hostname_length
-        3.  has_ip_address
-        4.  subdomain_depth
-        5.  digit_count
-        6.  letter_count
-        7.  dot_count
-        8.  slash_count
-        9.  hyphen_count
-        10. underscore_count
-        11. equals_count
-        12. question_mark_count
-        13. ampersand_count
-        14. at_count
-        15. percent_count
-        16. special_char_count
-        17. entropy
+        Hostname length, IP status, subdomain depth, hostname entropy,
+        hostname digits/hyphens/special characters, suspicious TLD and
+        suspicious hostname keywords.
 
     No is_https feature is used.
     """
@@ -143,7 +130,7 @@ class SafeNetRFPredictor:
         """
 
         # ----------------------------------------------------
-        # 1. Extract the SAME 17 features used during training
+        # 1. Extract the same features used during training
         # ----------------------------------------------------
 
         extracted = extract_fast_features(url)
