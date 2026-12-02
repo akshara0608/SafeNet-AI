@@ -36,6 +36,7 @@ footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font-si
 <script>
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=iso=>new Date(iso).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const displayRiskLevel=x=>String(x.classification||'').toLowerCase()==='legitimate'?'Low':x.risk_level;
 const days=new URLSearchParams(location.search).get('days')||'all';
 const periodLabel=days==='all'?'All time':days==='1'?'Last 24 hours':`Last ${days} days`;
 fetch('/api/reports?days='+encodeURIComponent(days)).then(r=>r.json().then(d=>{if(!r.ok||d.error)throw new Error(d.error||r.status);return d})).then(r=>{
@@ -65,7 +66,7 @@ fetch('/api/reports?days='+encodeURIComponent(days)).then(r=>r.json().then(d=>{i
  </tbody></table>
  <h2>All scans</h2>
  <table><thead><tr><th>Scanned</th><th>URL</th><th>Model</th><th>Phishing %</th><th>Score</th><th>Level</th></tr></thead><tbody>
-  ${rows(r.scans.map(x=>`<tr><td>${esc(fmt(x.scanned_at))}</td><td class="url">${esc(x.url)}</td><td>${esc(x.classification)}</td><td>${x.phishing_probability}</td><td>${Math.round(x.risk_score)}</td><td class="lvl ${esc(x.risk_level)}">${esc(x.risk_level)}</td></tr>`),6,'No scans in this period')}
+  ${rows(r.scans.map(x=>{const level=displayRiskLevel(x);return `<tr><td>${esc(fmt(x.scanned_at))}</td><td class="url">${esc(x.url)}</td><td>${esc(x.classification)}</td><td>${x.phishing_probability}</td><td>${Math.round(x.risk_score)}</td><td class="lvl ${esc(level)}">${esc(level)}</td></tr>`}),6,'No scans in this period')}
  </tbody></table>
  <footer>Risk scores combine the SafeNet Random Forest phishing probability with an HTTPS adjustment. Verdicts are automated estimates; verify suspicious sites through official channels.</footer>`;
 }).catch(e=>{document.getElementById('report').innerHTML=`<p class="empty">Could not load report (${esc(e.message)}). Is the SafeNet backend running?</p>`});

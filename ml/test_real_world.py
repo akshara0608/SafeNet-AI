@@ -8,8 +8,8 @@ Tests the current Random Forest model against:
 
 No WHOIS, DNS, SSL, or internet requests are used.
 """
-
 import os
+
 import sys
 
 # ============================================================

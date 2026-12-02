@@ -334,9 +334,10 @@ const API_URL='/api/analyze';
 // Map the backend risk_level (Low / Medium / High / Critical) to a table row
 function toScanRow(api){
  let u;try{u=new URL(/^https?:\/\//i.test(api.url)?api.url:'https://'+api.url)}catch(e){u={href:api.url,hostname:api.url}}
- const lvl=api.risk_level,cls=lvl==='Critical'||lvl==='High'?'danger':lvl==='Medium'?'warning':'safe';
+ const lvl=api.risk_level, classification=String(api.classification||'').toLowerCase();
+ const cls=classification==='legitimate'?'safe':lvl==='Critical'||lvl==='High'?'danger':lvl==='Medium'?'warning':'safe';
  // Domain lists override the model, so say so instead of showing only the level
- const level=api.list_match==='blocked'?'Blocked':api.list_match==='trusted'?'Trusted':lvl+' risk';
+ const level=api.list_match==='blocked'?'Blocked':api.list_match==='trusted'?'Trusted':classification==='legitimate'?'Low risk':lvl+' risk';
  return {url:u.href,host:u.hostname,score:Math.round(api.risk_score),level,cls,hits:api.indicators.length};
 }
 function scanToast(api,row){

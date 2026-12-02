@@ -21,20 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     result.style.whiteSpace = "pre-line";
     checkButton.disabled = true;
 
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        const rawUrl = tabs[0] && tabs[0].url ? tabs[0].url : "";
-        activeUrl = normalizeUrl(rawUrl);
-        websiteUrl.textContent = activeUrl || "Unable to read the current website.";
-
-        if (!/^https?:\/\//i.test(activeUrl)) {
-            result.textContent = "Chrome internal pages and local files cannot be scanned.";
-            return;
-        }
-
-        checkButton.disabled = false;
-    });
-
-    checkButton.addEventListener("click", async () => {
+    async function scanCurrentWebsite() {
         if (!activeUrl || !/^https?:\/\//i.test(activeUrl)) {
             return;
         }
@@ -47,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
         try {
-            console.log("Sending URL to backend:", activeUrl); // compare with the website's request
+            console.log("Sending URL to backend:", activeUrl);
 
             const response = await fetch(API_URL, {
                 method: "POST",
@@ -71,8 +58,10 @@ document.addEventListener("DOMContentLoaded", () => {
             console.log("Backend response:", data);
 
             const score = Number.isFinite(Number(data.risk_score)) ? Math.round(Number(data.risk_score)) : "N/A";
+            const isLegitimate = String(data.classification || "").toLowerCase() === "legitimate";
+            const riskLevel = isLegitimate ? "Low" : data.risk_level;
             const details = [
-                `${data.classification} — ${data.risk_level} risk (${score}/100)`,
+                `${data.classification} — ${riskLevel} risk (${score}/100)`,
                 `Phishing probability: ${data.phishing_probability}%`,
                 "",
                 ...(data.indicators || []).map((item) => `• ${item}`),
@@ -95,5 +84,21 @@ document.addEventListener("DOMContentLoaded", () => {
             checkButton.disabled = false;
             checkButton.textContent = "🛡️ SCAN WEBSITE";
         }
+    }
+
+    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+        const rawUrl = tabs[0] && tabs[0].url ? tabs[0].url : "";
+        activeUrl = normalizeUrl(rawUrl);
+        websiteUrl.textContent = activeUrl || "Unable to read the current website.";
+
+        if (!/^https?:\/\//i.test(activeUrl)) {
+            result.textContent = "Chrome internal pages and local files cannot be scanned.";
+            return;
+        }
+
+        checkButton.disabled = false;
+        await scanCurrentWebsite();
     });
+
+    checkButton.addEventListener("click", scanCurrentWebsite);
 });
