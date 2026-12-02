@@ -127,6 +127,8 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
 .detail-body{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;padding:20px}.risk-chart-wrap{text-align:center}.risk-pie{width:145px;height:145px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;position:relative}.risk-pie:after{content:"";position:absolute;width:104px;height:104px;border-radius:50%;background:#0b1710;box-shadow:inset 0 0 20px #0005}.risk-pie-value{position:absolute;z-index:2;text-align:center}.risk-pie-value strong{display:block;font-size:29px;line-height:1;color:#eafff2}.risk-pie-value span{display:block;margin-top:5px;color:#7f9485;font-size:9px;text-transform:uppercase;letter-spacing:.1em}.detail-verdict{text-align:center}.detail-verdict .badge{font-size:10px}.detail-info h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#7f9485}.detail-description{margin:0 0 14px;color:#b7cdbf;font-size:12px;line-height:1.65}.detail-signals{margin:0;padding:0;list-style:none}.detail-signals li{padding:8px 10px;border:1px solid #1d3b27;border-radius:8px;background:#0d1a11;color:#b7cdbf;font-size:11px;margin-bottom:7px}.detail-signals li:before{content:"•";color:#3df08a;margin-right:7px}.detail-empty{color:#6e7f73;font-size:11px}
 .safety-callout{padding:11px 12px;margin:0 0 15px;border:1px solid;border-radius:9px;font-size:12px;font-weight:700}.safety-callout small{display:block;margin-top:4px;font-size:10px;font-weight:400;line-height:1.5}.safety-callout.safe{color:#91dfb0;border-color:#2d4839;background:#102215}.safety-callout.caution{color:#f1cc83;border-color:#4b3c25;background:#1a1b12}.safety-callout.unsafe{color:#ff969e;border-color:#4a2c32;background:#1b1215}.safety-callout.unknown{color:#acc8b4;border-color:#24472d;background:#14291a}
 @media(max-width:700px){.detail-body{grid-template-columns:1fr}.risk-chart-wrap{border-bottom:1px solid #1d3b27;padding-bottom:16px}}
+.sidebar{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#31583c #071009;overscroll-behavior:contain}
+.sidebar::-webkit-scrollbar{width:6px}.sidebar::-webkit-scrollbar-track{background:#071009}.sidebar::-webkit-scrollbar-thumb{background:#31583c;border-radius:6px}
 </style>
 </head>
 <body>
@@ -137,7 +139,9 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
   <div class="nav-label">Platform</div>
   <nav class="nav" aria-label="Main navigation">
     <button class="active" data-view="overview"><span class="ico">▦</span>Overview</button>
-    <button data-view="scanner"><span class="ico">⌕</span>URL Scanner <span class="count">New</span></button>
+    <button data-view="scanner"><span class="ico">⌕</span>URL Scanner</button>
+    <button data-view="activity"><span class="ico">⌁</span>Threat Activity</button>
+    <button data-view="signals"><span class="ico">⚠</span>Recent Threat Signals</button>
     <button data-view="threats"><span class="ico">◈</span>Threat Intelligence</button>
     <button data-view="history"><span class="ico">◷</span>Scan History</button>
     <button data-view="reports"><span class="ico">▤</span>Reports</button>
@@ -223,7 +227,7 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
       <article class="metric"><div class="metric-top">Mean scan time <span class="metric-icon">◷</span></div><div class="metric-value">1.42<span style="font-size:14px;color:#8ca393;font-weight:500">s</span></div><div class="metric-note"><span class="up">↓ 180ms</span> <span>faster than last month</span></div></article>
     </section>
     <section class="content-grid">
-      <article class="card"><div class="card-head"><div><h2>Threat activity</h2><p>URL analysis volume over the last 7 days</p></div><button class="text-btn" id="periodBtn">Last 7 days⌄</button></div>
+      <article class="card" id="activityPanel"><div class="card-head"><div><h2>Threat activity</h2><p>URL analysis volume over the last 7 days</p></div><button class="text-btn" id="periodBtn">Last 7 days⌄</button></div>
         <div class="chart-wrap"><div class="chart-legend"><span><i class="legend-dot"></i>URLs analyzed</span><span><i class="legend-dot dim"></i>Threats flagged</span></div>
         <svg class="chart" viewBox="0 0 620 180" preserveAspectRatio="none" role="img" aria-label="Chart showing URL analysis volume trending upward through the week">
           <defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3df08a" stop-opacity=".18"/><stop offset="100%" stop-color="#3df08a" stop-opacity="0"/></linearGradient></defs>
@@ -235,7 +239,7 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
           <g fill="#9dffc4" stroke="#0b180e" stroke-width="2"><circle cx="35" cy="114" r="3.5"/><circle cx="130" cy="94" r="3.5"/><circle cx="226" cy="102" r="3.5"/><circle cx="322" cy="61" r="3.5"/><circle cx="418" cy="72" r="3.5"/><circle cx="514" cy="39" r="3.5"/><circle cx="610" cy="48" r="3.5"/></g>
         </svg><div class="chart-labels"><span>Oct 08</span><span>Oct 09</span><span>Oct 10</span><span>Oct 11</span><span>Oct 12</span><span>Oct 13</span><span>Oct 14</span></div></div>
       </article>
-      <article class="card risk-card"><div class="card-head"><div><h2>Recent threat signals</h2><p>Most frequent signals in high-risk scans</p></div><button class="text-btn" id="viewThreats">View all ↗</button></div>
+      <article class="card risk-card" id="recentSignalsPanel"><div class="card-head"><div><h2>Recent threat signals</h2><p>Most frequent signals in high-risk scans</p></div><button class="text-btn" id="viewThreats">View all ↗</button></div>
         <div class="risk-list" id="signalList">
           <div class="ti-empty">Loading threat signals…</div>
         </div>
@@ -338,11 +342,14 @@ const kraken = (() => {
 })();
 const $=s=>document.querySelector(s);
 const toast=(title,msg)=>{ $('#toastTitle').textContent=title;$('#toastText').textContent=msg;$('#toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),4200); };
-const navLabels={overview:'Overview',scanner:'URL Scanner',threats:'Threat Intelligence',history:'Scan History',reports:'Reports',integrations:'Integrations',settings:'Settings'};
+const navLabels={overview:'Overview',scanner:'URL Scanner',threats:'Threat Intelligence',activity:'Threat Activity',signals:'Recent Threat Signals',history:'Scan History',reports:'Reports',integrations:'Integrations',settings:'Settings'};
 document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{
  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
  const view=btn.dataset.view;$('#breadcrumb').textContent=navLabels[view]||'Overview';
- if(view==='scanner'){ $('#urlInput').focus();$('#scannerPanel').scrollIntoView({behavior:'smooth',block:'center'}); }
+ if(view==='overview')window.scrollTo({top:0,behavior:'smooth'});
+ else if(view==='scanner'){ $('#urlInput').focus();$('#scannerPanel').scrollIntoView({behavior:'smooth',block:'center'}); }
+ else if(view==='activity')$('#activityPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ else if(view==='signals'){loadThreats();$('#recentSignalsPanel').scrollIntoView({behavior:'smooth',block:'start'});}
  else if(view==='history')$('#historyPanel').scrollIntoView({behavior:'smooth',block:'start'});
  else if(view==='threats'){loadThreats();$('#threatPanel').scrollIntoView({behavior:'smooth',block:'start'});}
  else if(view==='reports'){loadReport();$('#reportsPanel').scrollIntoView({behavior:'smooth',block:'start'});}
