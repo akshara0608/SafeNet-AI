@@ -125,6 +125,7 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
 .detail-modal{width:min(620px,100%);max-height:90vh;overflow:auto;border:1px solid #2a5136;border-radius:16px;background:linear-gradient(145deg,#102318,#09150c);box-shadow:0 24px 70px #000b}
 .detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:18px 20px;border-bottom:1px solid #1d3b27}.detail-head h2{margin:0 0 4px;font-size:16px}.detail-head p{margin:0;color:#7f9485;font-size:10px;word-break:break-all}.detail-close{width:30px;height:30px;border:1px solid #1e3d27;border-radius:8px;background:#0f2014;color:#aecab6;font-size:17px}
 .detail-body{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;padding:20px}.risk-chart-wrap{text-align:center}.risk-pie{width:145px;height:145px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;position:relative}.risk-pie:after{content:"";position:absolute;width:104px;height:104px;border-radius:50%;background:#0b1710;box-shadow:inset 0 0 20px #0005}.risk-pie-value{position:absolute;z-index:2;text-align:center}.risk-pie-value strong{display:block;font-size:29px;line-height:1;color:#eafff2}.risk-pie-value span{display:block;margin-top:5px;color:#7f9485;font-size:9px;text-transform:uppercase;letter-spacing:.1em}.detail-verdict{text-align:center}.detail-verdict .badge{font-size:10px}.detail-info h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#7f9485}.detail-description{margin:0 0 14px;color:#b7cdbf;font-size:12px;line-height:1.65}.detail-signals{margin:0;padding:0;list-style:none}.detail-signals li{padding:8px 10px;border:1px solid #1d3b27;border-radius:8px;background:#0d1a11;color:#b7cdbf;font-size:11px;margin-bottom:7px}.detail-signals li:before{content:"•";color:#3df08a;margin-right:7px}.detail-empty{color:#6e7f73;font-size:11px}
+.safety-callout{padding:11px 12px;margin:0 0 15px;border:1px solid;border-radius:9px;font-size:12px;font-weight:700}.safety-callout small{display:block;margin-top:4px;font-size:10px;font-weight:400;line-height:1.5}.safety-callout.safe{color:#91dfb0;border-color:#2d4839;background:#102215}.safety-callout.caution{color:#f1cc83;border-color:#4b3c25;background:#1a1b12}.safety-callout.unsafe{color:#ff969e;border-color:#4a2c32;background:#1b1215}.safety-callout.unknown{color:#acc8b4;border-color:#24472d;background:#14291a}
 @media(max-width:700px){.detail-body{grid-template-columns:1fr}.risk-chart-wrap{border-bottom:1px solid #1d3b27;padding-bottom:16px}}
 </style>
 </head>
@@ -314,6 +315,7 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
         <div class="detail-verdict" id="detailVerdict"></div>
       </div>
       <div class="detail-info">
+        <div class="safety-callout" id="detailSafety" role="status"></div>
         <h3>Why this verdict?</h3>
         <p class="detail-description" id="detailDescription"></p>
         <h3>Detection signals</h3>
@@ -428,6 +430,13 @@ function descriptionForScan(scan){
  }
  return `The URL is classified as suspicious. The model found possible phishing indicators, but no strong enough match for a definitive phishing verdict. The underlying risk level is ${risk}, with a score of ${Math.round(scan.risk_score)} / 100.`;
 }
+function safetyAssessment(classification){
+ const normalized=String(classification||'').toLowerCase();
+ if(normalized==='legitimate')return {status:'Likely safe to use',note:'No strong phishing indicators were detected. Still verify the domain before entering sensitive information.',tone:'safe'};
+ if(normalized==='phishing')return {status:'Not safe to use',note:'Avoid this website and do not enter passwords, payment details, or other sensitive information.',tone:'unsafe'};
+ if(normalized==='suspicious')return {status:'Use caution',note:'The result is uncertain. Avoid signing in or sharing sensitive information until you verify the site independently.',tone:'caution'};
+ return {status:'Safety undetermined',note:'The scan did not return a recognized classification. Verify the website independently.',tone:'unknown'};
+}
 function openScanDetails(scan){
  closeScanMenu();
  const score=Math.max(0,Math.min(100,Math.round(Number(scan.risk_score)||0)));
@@ -441,6 +450,9 @@ function openScanDetails(scan){
  $('#detailScore').textContent=String(score);
  $('#detailPie').style.background=`conic-gradient(${pieColor} 0 ${score}%, #1d3224 ${score}% 100%)`;
  $('#detailVerdict').innerHTML=`<span class="badge ${cls}">${esc(classification)} · ${esc(displayLevel)} risk</span>`;
+ const safety=safetyAssessment(classification);
+ $('#detailSafety').className=`safety-callout ${safety.tone}`;
+ $('#detailSafety').innerHTML=`${esc(safety.status)}<small>${esc(safety.note)} Automated assessment; it cannot guarantee a website is safe.</small>`;
  $('#detailDescription').textContent=descriptionForScan(scan);
  const indicators=Array.isArray(scan.indicators)?scan.indicators:[];
  $('#detailSignals').innerHTML=indicators.length
