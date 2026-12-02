@@ -119,6 +119,13 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
 .st-footer{display:flex;gap:8px;align-items:center;padding:14px 19px;border-top:1px solid #172f1e;flex-wrap:wrap}.st-footer .primary,.st-footer .ghost{height:36px;font-size:12px;padding:0 15px}.st-footer span{color:#6e7f73;font-size:10px;margin-left:auto}
 @media(max-width:1050px){.ig-grid{grid-template-columns:1fr}.ig+.ig{border-left:0;border-top:1px solid #172f1e}}
 @media(max-width:1050px){.ti-grid{grid-template-columns:1fr}.ti-col+.ti-col{border-left:0;border-top:1px solid #172f1e}}
+.history-actions{position:relative;text-align:right}.history-more{width:30px;height:30px;border:1px solid #1e3d27;border-radius:8px;background:#0f2014;color:#aecab6;font-size:16px;line-height:1}.history-more:hover{background:#172f1e;color:#dbffe6}
+.history-menu{position:absolute;right:18px;top:34px;z-index:30;width:116px;padding:5px;border:1px solid #24472d;border-radius:9px;background:#102216;box-shadow:0 12px 30px #0008}.history-menu button{width:100%;border:0;border-radius:6px;background:transparent;color:#c4e4cd;padding:8px 10px;text-align:left;font-size:11px}.history-menu button:hover{background:#193422;color:#eafff2}
+.detail-backdrop{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;background:#020603cc;backdrop-filter:blur(5px)}.detail-backdrop.open{display:flex}
+.detail-modal{width:min(620px,100%);max-height:90vh;overflow:auto;border:1px solid #2a5136;border-radius:16px;background:linear-gradient(145deg,#102318,#09150c);box-shadow:0 24px 70px #000b}
+.detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:18px 20px;border-bottom:1px solid #1d3b27}.detail-head h2{margin:0 0 4px;font-size:16px}.detail-head p{margin:0;color:#7f9485;font-size:10px;word-break:break-all}.detail-close{width:30px;height:30px;border:1px solid #1e3d27;border-radius:8px;background:#0f2014;color:#aecab6;font-size:17px}
+.detail-body{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;padding:20px}.risk-chart-wrap{text-align:center}.risk-pie{width:145px;height:145px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;position:relative}.risk-pie:after{content:"";position:absolute;width:104px;height:104px;border-radius:50%;background:#0b1710;box-shadow:inset 0 0 20px #0005}.risk-pie-value{position:absolute;z-index:2;text-align:center}.risk-pie-value strong{display:block;font-size:29px;line-height:1;color:#eafff2}.risk-pie-value span{display:block;margin-top:5px;color:#7f9485;font-size:9px;text-transform:uppercase;letter-spacing:.1em}.detail-verdict{text-align:center}.detail-verdict .badge{font-size:10px}.detail-info h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#7f9485}.detail-description{margin:0 0 14px;color:#b7cdbf;font-size:12px;line-height:1.65}.detail-signals{margin:0;padding:0;list-style:none}.detail-signals li{padding:8px 10px;border:1px solid #1d3b27;border-radius:8px;background:#0d1a11;color:#b7cdbf;font-size:11px;margin-bottom:7px}.detail-signals li:before{content:"•";color:#3df08a;margin-right:7px}.detail-empty{color:#6e7f73;font-size:11px}
+@media(max-width:700px){.detail-body{grid-template-columns:1fr}.risk-chart-wrap{border-bottom:1px solid #1d3b27;padding-bottom:16px}}
 </style>
 </head>
 <body>
@@ -298,6 +305,23 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
   </div>
 </main>
 </div>
+<div class="detail-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="detail-modal">
+    <div class="detail-head"><div><h2 id="detailTitle">Scan details</h2><p id="detailUrl"></p></div><button class="detail-close" id="detailClose" type="button" aria-label="Close details">×</button></div>
+    <div class="detail-body">
+      <div class="risk-chart-wrap">
+        <div class="risk-pie" id="detailPie"><div class="risk-pie-value"><strong id="detailScore">0</strong><span>Risk score</span></div></div>
+        <div class="detail-verdict" id="detailVerdict"></div>
+      </div>
+      <div class="detail-info">
+        <h3>Why this verdict?</h3>
+        <p class="detail-description" id="detailDescription"></p>
+        <h3>Detection signals</h3>
+        <ul class="detail-signals" id="detailSignals"></ul>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"><strong id="toastTitle">Notice</strong><p id="toastText"></p></div>
 <script>
 const kraken = (() => {
@@ -390,6 +414,43 @@ function renderHistoryPagination(pageCount){
  ).join('');
  pagination.innerHTML=`<button type="button" data-page="${Math.max(1,scanHistoryPage-1)}" aria-label="Previous page" ${scanHistoryPage===1?'disabled':''}>‹</button>${pageButtons}<button type="button" data-page="${Math.min(pageCount,scanHistoryPage+1)}" aria-label="Next page" ${scanHistoryPage===pageCount?'disabled':''}>›</button>`;
 }
+function closeScanMenu(){
+ document.querySelectorAll('.history-menu').forEach(menu=>menu.remove());
+}
+function descriptionForScan(scan){
+ const classification=String(scan.classification||'').toLowerCase();
+ const risk=scan.risk_level||'Unknown';
+ if(classification==='legitimate'){
+  return `The URL is classified as legitimate and the model found no strong phishing characteristics. Its underlying risk score is ${Math.round(scan.risk_score)} / 100, so it is shown as Low risk.`;
+ }
+ if(classification==='phishing'){
+  return `The URL is classified as phishing because the model detected strong phishing-related characteristics. The underlying risk level is ${risk}, with a score of ${Math.round(scan.risk_score)} / 100.`;
+ }
+ return `The URL is classified as suspicious. The model found possible phishing indicators, but no strong enough match for a definitive phishing verdict. The underlying risk level is ${risk}, with a score of ${Math.round(scan.risk_score)} / 100.`;
+}
+function openScanDetails(scan){
+ closeScanMenu();
+ const score=Math.max(0,Math.min(100,Math.round(Number(scan.risk_score)||0)));
+ const classification=String(scan.classification||'Unknown');
+ const classificationLower=classification.toLowerCase();
+ const displayLevel=classificationLower==='legitimate'?'Low':(scan.risk_level||'Unknown');
+ const cls=classificationLower==='legitimate'||displayLevel==='Low'?'safe':displayLevel==='Medium'?'warning':'danger';
+ const pieColor={safe:'#91dfb0',warning:'#f1cc83',danger:'#ff969e'}[cls];
+ $('#detailTitle').textContent='Scan details';
+ $('#detailUrl').textContent=scan.url||scan.host||'Unknown URL';
+ $('#detailScore').textContent=String(score);
+ $('#detailPie').style.background=`conic-gradient(${pieColor} 0 ${score}%, #1d3224 ${score}% 100%)`;
+ $('#detailVerdict').innerHTML=`<span class="badge ${cls}">${esc(classification)} · ${esc(displayLevel)} risk</span>`;
+ $('#detailDescription').textContent=descriptionForScan(scan);
+ const indicators=Array.isArray(scan.indicators)?scan.indicators:[];
+ $('#detailSignals').innerHTML=indicators.length
+  ?indicators.map(item=>`<li>${esc(item)}</li>`).join('')
+  :'<li class="detail-empty">No detection signals were stored for this scan.</li>';
+ $('#detailBackdrop').classList.add('open');
+}
+function closeScanDetails(){
+ $('#detailBackdrop').classList.remove('open');
+}
 function renderScanHistory(){
  const tbody=$('#scanRows');
  const total=scanHistory.length,pageCount=Math.ceil(total/HISTORY_PAGE_SIZE);
@@ -405,13 +466,38 @@ function renderScanHistory(){
     const time=Number.isFinite(timestamp)
      ?`<time data-timestamp="${timestamp}" datetime="${new Date(timestamp).toISOString()}" title="${esc(new Date(timestamp).toLocaleString())}">${esc(formatRelativeTime(timestamp))}</time>`
      :'Unknown time';
-    return `<tr><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>${esc(row.host)}</strong><small>${esc(row.url)}</small></div></div></td><td><span class="badge ${row.cls}">${esc(row.level)}</span></td><td style="color:${color};font-weight:700">${String(row.score).padStart(2,'0')} / 100</td><td>${row.hits} indicator${row.hits===1?'':'s'}</td><td>${time}</td><td>···</td></tr>`;
+    return `<tr data-scan-index="${start+scans.indexOf(scan)}"><td><div class="url-cell"><div class="url-glyph">↗</div><div class="url-text"><strong>${esc(row.host)}</strong><small>${esc(row.url)}</small></div></div></td><td><span class="badge ${row.cls}">${esc(row.level)}</span></td><td style="color:${color};font-weight:700">${String(row.score).padStart(2,'0')} / 100</td><td>${row.hits} indicator${row.hits===1?'':'s'}</td><td>${time}</td><td class="history-actions"><button class="history-more" type="button" data-scan-index="${start+scans.indexOf(scan)}" aria-label="More actions" aria-expanded="false">···</button></td></tr>`;
    }).join('');
  }
  $('#tableCount').textContent=total?`Showing ${start+1}–${start+scans.length} of ${total} scans`:'Showing 0 of 0 scans';
  renderHistoryPagination(pageCount);
  updateRelativeTimes();
 }
+$('#scanRows').addEventListener('click',event=>{
+ const more=event.target.closest('.history-more');
+ if(more){
+  closeScanMenu();
+  const index=Number(more.dataset.scanIndex);
+  const wrapper=more.closest('.history-actions');
+  more.setAttribute('aria-expanded','true');
+  wrapper.insertAdjacentHTML('beforeend',`<div class="history-menu"><button type="button" data-detail-index="${index}">More</button></div>`);
+  return;
+ }
+ const detail=event.target.closest('[data-detail-index]');
+ if(detail){
+  openScanDetails(scanHistory[Number(detail.dataset.detailIndex)]);
+ }
+});
+document.addEventListener('click',event=>{
+ if(!event.target.closest('.history-actions'))closeScanMenu();
+});
+$('#detailClose').addEventListener('click',closeScanDetails);
+$('#detailBackdrop').addEventListener('click',event=>{
+ if(event.target===event.currentTarget)closeScanDetails();
+});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape')closeScanDetails();
+});
 $('#scanPagination').addEventListener('click',event=>{
  const button=event.target.closest('button[data-page]');
  if(!button||button.disabled)return;
