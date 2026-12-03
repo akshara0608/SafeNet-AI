@@ -29,3 +29,4 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+venv311/
