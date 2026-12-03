@@ -1,75 +1,827 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SafenetAI — Security Report</title>
-<style>
-:root{--text:#0f1f14;--muted:#5b6b60;--line:#d9e4dc;--red:#c62f3b;--amber:#a86b00;--green:#1c7c45}
-*{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:var(--text);font:13px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.page{max-width:960px;margin:24px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:36px 40px}
-.toolbar{max-width:960px;margin:20px auto 0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 4px}
-.toolbar a{color:var(--muted);text-decoration:none;font-size:12px}
-.toolbar button{border:1px solid #1c7c45;background:#1c7c45;color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid var(--text);padding-bottom:16px}
-h1{margin:0;font-size:24px;letter-spacing:-.03em}h1 span{color:var(--green)}
-header p{margin:4px 0 0;color:var(--muted);font-size:12px}
-.meta{text-align:right;font-size:11px;color:var(--muted)}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin:28px 0 10px;color:var(--muted)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.stat{border:1px solid var(--line);border-radius:8px;padding:12px}.stat b{display:block;font-size:22px;letter-spacing:-.03em}.stat span{font-size:11px;color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-size:11.5px}
-th{text-align:left;border-bottom:1px solid var(--text);padding:6px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
-td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
-td.url{word-break:break-all;max-width:380px}
-.lvl{font-weight:700}.lvl.Critical,.lvl.High{color:var(--red)}.lvl.Medium{color:var(--amber)}.lvl.Low{color:var(--green)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.empty{color:var(--muted);font-style:italic}
-footer{margin-top:28px;padding-top:12px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
-@media(max-width:700px){.page{margin:12px;padding:20px 16px}.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}header{display:block}.meta{text-align:left;margin-top:8px}}
-@media print{body{background:#fff}.toolbar{display:none}.page{margin:0;border:0;padding:0;max-width:none}tr{break-inside:avoid}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta
+    name="description"
+    content="SafeNetAI security report showing URL phishing analysis, risk distribution, and scan history."
+  />
+  <meta name="theme-color" content="#f4f7f5" />
+
+  <title>SafeNetAI — Security Report</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #0f1f14;
+      --muted: #5b6b60;
+      --line: #d9e4dc;
+      --background: #f4f7f5;
+      --green: #1c7c45;
+      --green-light: #eaf5ed;
+      --red: #c62f3b;
+      --amber: #a86b00;
+      --white: #ffffff;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 16px 32px;
+      background: var(--background);
+      color: var(--text);
+      font: 13px/1.55 Inter, ui-sans-serif, system-ui,
+        -apple-system, "Segoe UI", sans-serif;
+    }
+
+    button,
+    a {
+      font: inherit;
+    }
+
+    .toolbar,
+    .page {
+      width: 100%;
+      max-width: 960px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+      margin-bottom: 12px;
+    }
+
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+    }
+
+    .back-link:hover {
+      color: var(--green);
+      text-decoration: underline;
+    }
+
+    .print-button,
+    .retry-button {
+      border: 1px solid var(--green);
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: var(--green);
+      color: var(--white);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .print-button:hover,
+    .retry-button:hover {
+      background: #145d33;
+    }
+
+    .page {
+      min-height: 500px;
+      padding: 36px 40px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--text);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.04em;
+      line-height: 1.25;
+    }
+
+    h1 span {
+      color: var(--green);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 11px;
+      text-align: right;
+    }
+
+    h2 {
+      margin: 28px 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 14px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 23px;
+      font-weight: 750;
+      letter-spacing: -0.04em;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .two-column {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    th {
+      padding: 9px 8px;
+      background: #f7faf8;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: #fafcfb;
+    }
+
+    td.url {
+      min-width: 180px;
+      max-width: 380px;
+      overflow-wrap: anywhere;
+    }
+
+    .risk-level {
+      font-weight: 700;
+    }
+
+    .risk-level.critical,
+    .risk-level.high {
+      color: var(--red);
+    }
+
+    .risk-level.medium {
+      color: var(--amber);
+    }
+
+    .risk-level.low {
+      color: var(--green);
+    }
+
+    .empty {
+      padding: 16px;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+    }
+
+    .status {
+      padding: 28px 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .status.error {
+      color: var(--red);
+    }
+
+    .retry-button {
+      margin-top: 12px;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    @media (max-width: 700px) {
+      body {
+        padding: 0 10px 20px;
+      }
+
+      .toolbar {
+        margin-top: 12px;
+      }
+
+      .page {
+        padding: 22px 16px;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .two-column {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+
+      .report-header {
+        display: block;
+      }
+
+      .meta {
+        margin-top: 10px;
+        text-align: left;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .toolbar {
+        align-items: flex-start;
+      }
+
+      .print-button {
+        padding: 7px 10px;
+        font-size: 11px;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 14mm;
+      }
+
+      body {
+        padding: 0;
+        background: #fff;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .toolbar {
+        display: none;
+      }
+
+      .page {
+        width: 100%;
+        max-width: none;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .table-wrapper {
+        overflow: visible;
+        border: 0;
+      }
+
+      table {
+        font-size: 9px;
+      }
+
+      th,
+      td {
+        padding: 5px;
+      }
+
+      tr {
+        break-inside: avoid;
+      }
+
+      h2 {
+        break-after: avoid;
+      }
+
+      .stat {
+        break-inside: avoid;
+      }
+    }
+  </style>
 </head>
+
 <body>
-<div class="toolbar"><a href="/">← Back to dashboard</a><button onclick="window.print()">Print / Save as PDF</button></div>
-<div class="page" id="report"><p class="empty">Loading report…</p></div>
-<script>
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=iso=>new Date(iso).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-const displayRiskLevel=x=>String(x.classification||'').toLowerCase()==='legitimate'?'Low':x.risk_level;
-const days=new URLSearchParams(location.search).get('days')||'all';
-const periodLabel=days==='all'?'All time':days==='1'?'Last 24 hours':`Last ${days} days`;
-fetch('/api/reports?days='+encodeURIComponent(days)).then(r=>r.json().then(d=>{if(!r.ok||d.error)throw new Error(d.error||r.status);return d})).then(r=>{
- const s=r.summary;
- const rows=(list,cols,empty)=>list.length?list.join(''):`<tr><td colspan="${cols}" class="empty">${empty}</td></tr>`;
- document.getElementById('report').innerHTML=`
- <header><div><h1>safenet<span>ai</span> security report</h1><p>URL phishing analysis · ${esc(periodLabel)}</p></div>
- <div class="meta">Generated ${esc(fmt(r.generated_at))}<br>${s.total_scans} scan${s.total_scans===1?'':'s'} in period</div></header>
- <h2>Summary</h2>
- <div class="stats">
-  <div class="stat"><b>${s.total_scans}</b><span>URLs scanned</span></div>
-  <div class="stat"><b>${s.high_risk_scans}</b><span>High / critical risk</span></div>
-  <div class="stat"><b>${s.phishing_scans}</b><span>Classified phishing</span></div>
-  <div class="stat"><b>${s.avg_risk_score}</b><span>Average risk score</span></div>
- </div>
- <div class="two">
-  <div><h2>Risk distribution</h2><table><thead><tr><th>Level</th><th>Scans</th><th>Share</th></tr></thead><tbody>
-   ${['Critical','High','Medium','Low'].map(l=>`<tr><td class="lvl ${l}">${l}</td><td>${s.levels[l]||0}</td><td>${s.total_scans?Math.round((s.levels[l]||0)/s.total_scans*100):0}%</td></tr>`).join('')}
-  </tbody></table></div>
-  <div><h2>Detection signals</h2><table><thead><tr><th>Signal</th><th>Scans</th><th>High-risk</th></tr></thead><tbody>
-   ${rows(s.signals.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.count}</td><td>${x.high_risk_count}</td></tr>`),3,'No signals detected')}
-  </tbody></table></div>
- </div>
- <h2>Most flagged domains</h2>
- <table><thead><tr><th>Domain</th><th>High-risk scans</th><th>Max score</th></tr></thead><tbody>
-  ${rows(s.top_domains.map(d=>`<tr><td>${esc(d.host)}</td><td>${d.count}</td><td>${Math.round(d.max_risk_score)}</td></tr>`),3,'No high-risk domains in this period')}
- </tbody></table>
- <h2>All scans</h2>
- <table><thead><tr><th>Scanned</th><th>URL</th><th>Model</th><th>Phishing %</th><th>Score</th><th>Level</th></tr></thead><tbody>
-  ${rows(r.scans.map(x=>{const level=displayRiskLevel(x);return `<tr><td>${esc(fmt(x.scanned_at))}</td><td class="url">${esc(x.url)}</td><td>${esc(x.classification)}</td><td>${x.phishing_probability}</td><td>${Math.round(x.risk_score)}</td><td class="lvl ${esc(level)}">${esc(level)}</td></tr>`}),6,'No scans in this period')}
- </tbody></table>
- <footer>Risk scores combine the SafeNet Random Forest phishing probability with an HTTPS adjustment. Verdicts are automated estimates; verify suspicious sites through official channels.</footer>`;
-}).catch(e=>{document.getElementById('report').innerHTML=`<p class="empty">Could not load report (${esc(e.message)}). Is the SafeNet backend running?</p>`});
-</script>
+  <nav class="toolbar" aria-label="Report actions">
+    <a class="back-link" href="/">← Back to dashboard</a>
+    <button class="print-button" id="printButton" type="button">
+      Print / Save as PDF
+    </button>
+  </nav>
+
+  <main class="page" id="report" aria-live="polite">
+    <div class="status">Loading security report...</div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const reportElement = document.getElementById("report");
+    const printButton = document.getElementById("printButton");
+
+    const API_ENDPOINT = "/api/reports";
+    const REQUEST_TIMEOUT = 15000;
+
+    // Accept only supported report periods.
+    function getReportPeriod() {
+      const requestedDays = new URLSearchParams(location.search).get("days");
+
+      if (!requestedDays || requestedDays === "all") {
+        return "all";
+      }
+
+      if (requestedDays === "1") {
+        return "1";
+      }
+
+      if (/^\d+$/.test(requestedDays)) {
+        const days = Number(requestedDays);
+
+        if (Number.isSafeInteger(days) && days > 0 && days <= 3650) {
+          return String(days);
+        }
+      }
+
+      return "all";
+    }
+
+    const days = getReportPeriod();
+
+    function getPeriodLabel(value) {
+      if (value === "all") return "All time";
+      if (value === "1") return "Last 24 hours";
+
+      return `Last ${value} days`;
+    }
+
+    // Escape API-provided text before inserting it into HTML.
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        };
+
+        return entities[character];
+      });
+    }
+
+    function safeNumber(value, fallback = 0) {
+      const number = Number(value);
+
+      return Number.isFinite(number) ? number : fallback;
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) {
+        return "Unknown";
+      }
+
+      return date.toLocaleString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function formatScore(value) {
+      return String(Math.round(safeNumber(value)));
+    }
+
+    function getRiskLevel(scan) {
+      const classification = String(scan.classification ?? "")
+        .toLowerCase();
+
+      if (classification === "legitimate") {
+        return "Low";
+      }
+
+      const level = String(scan.risk_level ?? "").toLowerCase();
+
+      const validLevels = {
+        critical: "Critical",
+        high: "High",
+        medium: "Medium",
+        low: "Low"
+      };
+
+      return validLevels[level] || "Unknown";
+    }
+
+    function getRiskClass(level) {
+      const allowed = ["critical", "high", "medium", "low"];
+
+      return allowed.includes(level.toLowerCase())
+        ? level.toLowerCase()
+        : "";
+    }
+
+    function getRows(items, columnCount, renderRow, emptyMessage) {
+      if (!Array.isArray(items) || items.length === 0) {
+        return `
+          <tr>
+            <td colspan="${columnCount}" class="empty">
+              ${escapeHTML(emptyMessage)}
+            </td>
+          </tr>
+        `;
+      }
+
+      return items.map(renderRow).join("");
+    }
+
+    function validateReport(data) {
+      if (!data || typeof data !== "object") {
+        throw new Error("Invalid response from server.");
+      }
+
+      if (!data.summary || typeof data.summary !== "object") {
+        throw new Error("Report summary is missing.");
+      }
+
+      if (!Array.isArray(data.scans)) {
+        throw new Error("Scan data is missing or invalid.");
+      }
+
+      return data;
+    }
+
+    function renderStats(summary) {
+      const stats = [
+        {
+          value: safeNumber(summary.total_scans),
+          label: "URLs scanned"
+        },
+        {
+          value: safeNumber(summary.high_risk_scans),
+          label: "High / critical risk"
+        },
+        {
+          value: safeNumber(summary.phishing_scans),
+          label: "Classified phishing"
+        },
+        {
+          value: safeNumber(summary.avg_risk_score),
+          label: "Average risk score"
+        }
+      ];
+
+      return stats.map(stat => `
+        <div class="stat">
+          <strong class="stat-value">${stat.value}</strong>
+          <span class="stat-label">${escapeHTML(stat.label)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderRiskDistribution(summary) {
+      const levels = ["Critical", "High", "Medium", "Low"];
+      const total = safeNumber(summary.total_scans);
+      const distribution = summary.levels || {};
+
+      return levels.map(level => {
+        const count = safeNumber(distribution[level]);
+        const percentage = total > 0
+          ? Math.round((count / total) * 100)
+          : 0;
+
+        return `
+          <tr>
+            <td class="risk-level ${getRiskClass(level)}">
+              ${level}
+            </td>
+            <td>${count}</td>
+            <td>${percentage}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderSignals(summary) {
+      return getRows(
+        summary.signals,
+        3,
+        signal => `
+          <tr>
+            <td>${escapeHTML(signal.label)}</td>
+            <td>${safeNumber(signal.count)}</td>
+            <td>${safeNumber(signal.high_risk_count)}</td>
+          </tr>
+        `,
+        "No detection signals found."
+      );
+    }
+
+    function renderTopDomains(summary) {
+      return getRows(
+        summary.top_domains,
+        3,
+        domain => `
+          <tr>
+            <td>${escapeHTML(domain.host)}</td>
+            <td>${safeNumber(domain.count)}</td>
+            <td>${formatScore(domain.max_risk_score)}</td>
+          </tr>
+        `,
+        "No high-risk domains in this period."
+      );
+    }
+
+    function renderScans(scans) {
+      return getRows(
+        scans,
+        6,
+        scan => {
+          const level = getRiskLevel(scan);
+          const probability = scan.phishing_probability ?? "—";
+
+          return `
+            <tr>
+              <td>${escapeHTML(formatDate(scan.scanned_at))}</td>
+              <td class="url">${escapeHTML(scan.url)}</td>
+              <td>${escapeHTML(scan.classification)}</td>
+              <td>${escapeHTML(probability)}</td>
+              <td>${formatScore(scan.risk_score)}</td>
+              <td class="risk-level ${getRiskClass(level)}">
+                ${escapeHTML(level)}
+              </td>
+            </tr>
+          `;
+        },
+        "No scans found for this period."
+      );
+    }
+
+    function renderReport(data) {
+      const summary = data.summary;
+
+      reportElement.innerHTML = `
+        <header class="report-header">
+          <div>
+            <h1>SafeNet<span>AI</span> Security Report</h1>
+            <p class="subtitle">
+              URL phishing analysis · ${escapeHTML(getPeriodLabel(days))}
+            </p>
+          </div>
+
+          <div class="meta">
+            Generated ${escapeHTML(formatDate(data.generated_at))}
+            <br />
+            ${safeNumber(summary.total_scans)}
+            ${safeNumber(summary.total_scans) === 1 ? "scan" : "scans"}
+            in period
+          </div>
+        </header>
+
+        <section aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Summary</h2>
+
+          <div class="stats">
+            ${renderStats(summary)}
+          </div>
+        </section>
+
+        <div class="two-column">
+          <section aria-labelledby="distribution-heading">
+            <h2 id="distribution-heading">Risk Distribution</h2>
+
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Level</th>
+                    <th scope="col">Scans</th>
+                    <th scope="col">Share</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${renderRiskDistribution(summary)}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section aria-labelledby="signals-heading">
+            <h2 id="signals-heading">Detection Signals</h2>
+
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Signal</th>
+                    <th scope="col">Scans</th>
+                    <th scope="col">High-risk</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${renderSignals(summary)}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section aria-labelledby="domains-heading">
+          <h2 id="domains-heading">Most Flagged Domains</h2>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Domain</th>
+                  <th scope="col">High-risk scans</th>
+                  <th scope="col">Maximum score</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${renderTopDomains(summary)}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="scans-heading">
+          <h2 id="scans-heading">All Scans</h2>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Scanned</th>
+                  <th scope="col">URL</th>
+                  <th scope="col">Model</th>
+                  <th scope="col">Phishing %</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Level</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${renderScans(data.scans)}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer>
+          Risk scores combine the SafeNetAI Random Forest phishing
+          probability with an HTTPS adjustment. Verdicts are automated
+          estimates and should not be treated as guarantees. Verify
+          suspicious websites through official channels.
+        </footer>
+      `;
+    }
+
+    function showError(message) {
+      reportElement.innerHTML = `
+        <div class="status error" role="alert">
+          <strong>Unable to load security report</strong>
+          <p>${escapeHTML(message)}</p>
+          <button class="retry-button" id="retryButton" type="button">
+            Try again
+          </button>
+        </div>
+      `;
+
+      document
+        .getElementById("retryButton")
+        .addEventListener("click", loadReport);
+    }
+
+    async function loadReport() {
+      reportElement.innerHTML = `
+        <div class="status" role="status">
+          Loading security report...
+        </div>
+      `;
+
+      const controller = new AbortController();
+      const timeout = setTimeout(
+        () => controller.abort(),
+        REQUEST_TIMEOUT
+      );
+
+      try {
+        const response = await fetch(
+          `${API_ENDPOINT}?days=${encodeURIComponent(days)}`,
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json"
+            },
+            cache: "no-store",
+            signal: controller.signal
+          }
+        );
+
+        let data;
+
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error("The server returned an invalid response.");
+        }
+
+        if (!response.ok || data.error) {
+          throw new Error(
+            data.error || `Server error (${response.status}).`
+          );
+        }
+
+        validateReport(data);
+        renderReport(data);
+
+      } catch (error) {
+        const message = error.name === "AbortError"
+          ? "The request timed out. Please try again."
+          : error.message || "An unexpected error occurred.";
+
+        showError(message);
+
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    printButton.addEventListener("click", () => {
+      window.print();
+    });
+
+    loadReport();
+  </script>
 </body>
 </html>
+
