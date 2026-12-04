@@ -31,8 +31,11 @@ a{color:var(--green)}
 
   <h2>What the extension does</h2>
   <ul>
-    <li>When you open the extension's popup, it reads the address (URL) of the tab you are looking at and sends it to the SafeNet AI server to be checked. It does nothing while the popup is closed and never reads page content, form fields or other tabs.</li>
-    <li>If you paste an account token into the popup, it is kept in Chrome's local extension storage on your computer and sent with each check so the result is saved to your history.</li>
+    <li><strong>Automatic checks:</strong> when you open a web page, the extension sends the scheme, host, port and path of its address to the SafeNet AI server to be checked. The query string, fragment and any username or password in the address are removed first. Automatic checks are sent without your account token, so they are not saved to any history. Addresses on your own computer or local network are never sent. You can turn automatic checks off in the extension's settings.</li>
+    <li><strong>Local cache:</strong> each result is kept in Chrome's local extension storage on your computer for 24 hours (at most 1,000 pages), so a page you open again is not sent again. Removing the extension deletes the cache.</li>
+    <li><strong>High-risk pages:</strong> if a page is rated high or critical risk, the extension replaces it with a warning page. If you saved an account token, that one page is also sent with your token so it appears in your dashboard as a threat.</li>
+    <li><strong>Manual checks:</strong> when you press Scan website in the popup, the full address of the current tab, without the fragment, is checked. If you saved an account token, it is sent with the check so the result is saved to your history.</li>
+    <li>The extension never reads page content, passwords or form fields.</li>
   </ul>
 
   <h2>What is checked, and how</h2>
@@ -58,7 +61,7 @@ a{color:var(--green)}
     <li>Clear your scan history at any time from the dashboard, under Settings.</li>
     <li>Revoke your API token from Integrations. The extension then stops saving scans.</li>
     <li>Delete your account from the dashboard. This removes your account, scan history and settings.</li>
-    <li>Remove the extension from Chrome to delete the token stored on your computer.</li>
+    <li>Remove the extension from Chrome to delete the token and the cache stored on your computer.</li>
   </ul>
 
   <h2>Security</h2>

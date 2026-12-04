@@ -1,0 +1,44 @@
+/* Mascot animation, copied from the dashboard (frontend/mainindex.html). */
+.kraken{width:min(380px,80vw);height:auto;overflow:visible;--eye:#9dff5c;--glow:#37ff7a;--dot:#7cffa0}
+.kraken[data-mood="scan"]{--eye:#5cf0ff;--glow:#2ad0ff;--dot:#7ee8ff}
+.kraken[data-mood="threat"]{--eye:#ff5c5c;--glow:#ff2a2a;--dot:#ff8a8a}
+.kraken[data-mood="safe"]{--eye:#b6ff6a;--glow:#37ff7a;--dot:#7cffa0}
+
+.kraken .float{animation:bob 4s ease-in-out infinite;transform-origin:200px 200px}
+@keyframes bob{50%{transform:translateY(-8px)}}
+
+.kraken .body{fill:none;stroke:#0c3b25;stroke-width:17;stroke-linecap:round}
+.kraken .shine{fill:none;stroke:#1d8a50;stroke-width:5;stroke-linecap:round;opacity:.55;transform:translate(-2px,-2px)}
+.kraken .dots{fill:none;stroke:var(--dot);stroke-width:5;stroke-linecap:round;stroke-dasharray:.1 15;filter:url(#kr-glow);animation:dots 2.4s ease-in-out infinite}
+@keyframes dots{50%{opacity:.35}}
+
+.kraken .t{transform-origin:200px 200px;animation:sway 3.2s ease-in-out infinite}
+.kraken .t1{animation-delay:-.4s}.kraken .t2{animation-delay:-1.2s}
+.kraken .t3{animation-delay:-2s;animation-duration:2.6s}.kraken .t4{animation-delay:-.9s;animation-duration:3.8s}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+.kraken[data-mood="threat"] .t{animation-duration:.7s}
+.kraken[data-mood="scan"] .t{animation-duration:1.8s}
+
+.kraken .eyeglow{fill:var(--glow);filter:url(#kr-blur);opacity:.8;animation:pulse 2s ease-in-out infinite}
+.kraken .eyeball{fill:var(--eye)}
+.kraken .pupil{fill:#060d07}
+.kraken .eye{transform-origin:200px 140px;animation:blink 5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes pulse{50%{opacity:.4}}
+.kraken .pupils{transition:transform .12s ease-out}
+.kraken .spot{fill:var(--dot);filter:url(#kr-glow);animation:dots 3s ease-in-out infinite}
+.kraken[data-mood="threat"] .head{animation:shake .12s linear infinite}
+@keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.kraken[data-mood="scan"] .scanline{opacity:1}
+.scanline{opacity:0;fill:none;stroke:var(--glow);stroke-width:2;filter:url(#kr-glow);animation:scan 1.4s linear infinite}
+@keyframes scan{from{transform:translateY(40px)}to{transform:translateY(200px)}}
+
+@media (prefers-reduced-motion:reduce){.kraken *{animation:none!important}}
+
+/* Extension only: bigger tentacle sweep while scanning so the motion reads at small sizes */
+@keyframes sway-scan{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(18deg)}}
+.kraken[data-mood="scan"] .t{animation-name:sway-scan;animation-duration:1.2s}
+.kraken .mirror .t{animation-direction:reverse}
+/* Match the dashboard's look: there the tentacles render as solid black shapes */
+.kraken .tents .body{fill:#000;stroke:none}
+.kraken .tents .shine,.kraken .tents .dots{display:none}
