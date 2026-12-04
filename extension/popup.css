@@ -178,6 +178,7 @@ footer {
 
 .toggle {
     display: flex;
+    text-align: left;
     gap: 8px;
     align-items: flex-start;
     font-size: 12px;
@@ -186,8 +187,11 @@ footer {
     cursor: pointer;
 }
 
-.toggle input {
-    margin-top: 2px;
+.settings .toggle input {
+    width: auto;
+    flex: none;
+    margin: 2px 0 0;
+    padding: 0;
 }
 
 .settings-title {

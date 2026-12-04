@@ -20,6 +20,7 @@ const ICONS = {
 const scanFrame = (i) => ({ 16: `icons/scan${i}-16.png`, 32: `icons/scan${i}-32.png` });
 
 const inFlight = new Map();   // cache key -> Promise<entry|null>
+const passOnce = new Set();   // pages the scanning screen let through
 const animations = new Map(); // tabId -> interval id
 
 // ---------------------------------------------------------------- icon
@@ -118,11 +119,8 @@ function scanKey(key) {
 
 // ---------------------------------------------------------------- block
 
-async function block(tabId, key, entry) {
-    setTabIcon(tabId, "danger");
-    const target = chrome.runtime.getURL(`blocked.html#${encodeURIComponent(key)}`);
-    await chrome.tabs.update(tabId, { url: target }).catch(() => {});
-    // Record the blocked page in the user's dashboard, if they saved a token.
+// Record a blocked page in the user's dashboard, if they saved a token.
+async function report(key, entry) {
     const { safenetToken } = await chrome.storage.local.get({ safenetToken: "" });
     if (safenetToken && !entry.reported) {
         const saved = await analyze(key, safenetToken);
@@ -130,6 +128,14 @@ async function block(tabId, key, entry) {
             await putCached(key, { ...entry, reported: true });
         }
     }
+}
+
+const blockedUrl = (key) => chrome.runtime.getURL(`blocked.html#${encodeURIComponent(key)}`);
+
+async function block(tabId, key, entry) {
+    setTabIcon(tabId, "danger");
+    await chrome.tabs.update(tabId, { url: blockedUrl(key) }).catch(() => {});
+    await report(key, entry);
 }
 
 // ---------------------------------------------------------------- navigation
@@ -149,8 +155,19 @@ function shouldCheck(url) {
         /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h));
 }
 
+// True if any page on this host has been checked before.
+async function hostSeen(host) {
+    return Object.keys(await getCache()).some((k) => {
+        try {
+            return new URL(k).host === host;
+        } catch {
+            return false;
+        }
+    });
+}
+
 async function onNavigate(details) {
-    if (details.frameId !== 0 || !shouldCheck(details.url)) {
+    if (details.frameId !== 0 || details.tabId < 0 || !shouldCheck(details.url)) {
         return;
     }
     const { autoScan } = await chrome.storage.local.get({ autoScan: true });
@@ -160,7 +177,19 @@ async function onNavigate(details) {
     const { tabId } = details;
     const key = SafeNet.pageKey(details.url);
 
+    if (passOnce.delete(key)) {
+        return; // just checked by the scanning screen
+    }
+
     let entry = await getCached(key);
+    if (!entry && !(await hostSeen(new URL(details.url).host))) {
+        // First visit to this website: show the scanning screen, which
+        // opens the page (or the warning) when the check is done.
+        setTabIcon(tabId, "scanning");
+        const screen = chrome.runtime.getURL(`scanning.html#${encodeURIComponent(details.url)}`);
+        await chrome.tabs.update(tabId, { url: screen }).catch(() => {});
+        return;
+    }
     if (!entry) {
         setTabIcon(tabId, "scanning");
         entry = await scanKey(key);
@@ -194,7 +223,24 @@ chrome.tabs.onRemoved.addListener(stopAnimation);
 
 // The popup and the warning page ask for these.
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-    if (msg && msg.type === "markTab" && Number.isInteger(msg.tabId)) {
+    if (msg && msg.type === "checkPage" && sender.tab && /^https?:\/\//i.test(msg.url || "")) {
+        // The scanning screen asks whether its page may open.
+        const tabId = sender.tab.id;
+        const key = SafeNet.pageKey(msg.url);
+        (async () => {
+            const entry = (await getCached(key)) || (await scanKey(key));
+            if (SafeNet.isDanger(entry)) {
+                setTabIcon(tabId, "danger");
+                reply({ blockedUrl: blockedUrl(key) });
+                report(key, entry);
+            } else {
+                passOnce.add(key);
+                setTabIcon(tabId, "normal");
+                reply({});
+            }
+        })();
+        return true; // reply is sent asynchronously
+    } else if (msg && msg.type === "markTab" && Number.isInteger(msg.tabId)) {
         setTabIcon(msg.tabId, msg.state);
         reply({ ok: true });
     } else if (msg && msg.type === "closeTab" && sender.tab) {
