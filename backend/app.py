@@ -196,6 +196,11 @@ def report_page():
     return send_from_directory(FRONTEND_DIR, "report.html")
 
 
+@app.route("/privacy")
+def privacy_page():
+    return send_from_directory(FRONTEND_DIR, "privacy.html")
+
+
 @app.route("/login")
 def login_page():
     if auth.current_user() is not None:
