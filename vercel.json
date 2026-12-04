@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python3 scripts/fetch_model.py && python3 scripts/fetch_tranco.py",
+  "functions": {
+    "index.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{ml/dataset/**,ml/train.py,ml/preprocess.py,ml/test_*.py,extension/**,docs/**,scripts/**,tests/**,frontend/check_https.py,frontend/grid.html,**/*.md,**/__pycache__/**,backend/*.db,.git/**}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "same-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}

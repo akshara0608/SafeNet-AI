@@ -1,7 +1,7 @@
 """
 SafeNet-AI User Settings
 
-Detection settings edited from the dashboard:
+Per-user detection settings edited from the dashboard:
 1. HTTP penalty and risk level cutoffs (used by risk_engine)
 2. Trusted and blocked domain lists
 """
@@ -20,8 +20,11 @@ DOMAIN_RE = re.compile(
 )
 
 
-def get_settings():
-    return {**DEFAULT_SETTINGS, **get_setting("detection", {})}
+def get_settings(user_id=None):
+    if user_id is None:
+        return dict(DEFAULT_SETTINGS)
+
+    return {**DEFAULT_SETTINGS, **get_setting(user_id, "detection", {})}
 
 
 def _clean_domain(raw):
@@ -76,7 +79,7 @@ def _int_in(data, key, low, high):
     return int(value)
 
 
-def save_settings(data):
+def save_settings(user_id, data):
     """
     Validate and store detection settings. Raises ValueError on bad input.
     """
@@ -97,12 +100,12 @@ def save_settings(data):
     if not settings["low_max"] < settings["medium_max"] < settings["high_max"]:
         raise ValueError("Cutoffs must increase: Low < Medium < High")
 
-    set_setting("detection", settings)
+    set_setting(user_id, "detection", settings)
 
-    return settings
+    return get_settings(user_id)
 
 
-def reset_settings():
-    set_setting("detection", {})
+def reset_settings(user_id):
+    set_setting(user_id, "detection", {})
 
-    return get_settings()
+    return get_settings(user_id)

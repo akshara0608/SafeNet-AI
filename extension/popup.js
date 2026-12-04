@@ -1,5 +1,14 @@
-const API_URL = "http://127.0.0.1:5000/api/analyze";
-const REQUEST_TIMEOUT_MS = 30000;
+// Backend base URL. Edit config.js to point the extension at your deployment.
+const API_URL = `${SAFENET_API_BASE.replace(/\/+$/, "")}/api/analyze`;
+// A sleeping free-tier server can take close to a minute to wake up
+const REQUEST_TIMEOUT_MS = 60000;
+const WAKE_NOTICE_MS = 5000;
+
+function getToken() {
+    return new Promise((resolve) => {
+        chrome.storage.local.get({ safenetToken: "" }, (items) => resolve(items.safenetToken || ""));
+    });
+}
 
 // Clean the URL before sending so it matches what you'd type on the website
 function normalizeUrl(rawUrl) {
@@ -13,6 +22,34 @@ function normalizeUrl(rawUrl) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    const tokenInput = document.getElementById("tokenInput");
+    const tokenStatus = document.getElementById("tokenStatus");
+    const dashboardLink = document.getElementById("dashboardLink");
+
+    dashboardLink.href = SAFENET_API_BASE.replace(/\/+$/, "") + "/";
+
+    getToken().then((token) => {
+        tokenStatus.textContent = token ? "Token saved. Scans go to your history." : "No token saved.";
+    });
+
+    document.getElementById("tokenSave").addEventListener("click", () => {
+        const token = tokenInput.value.trim();
+        if (!token.startsWith("sn_")) {
+            tokenStatus.textContent = "That does not look like a SafeNet token (it starts with sn_).";
+            return;
+        }
+        chrome.storage.local.set({ safenetToken: token }, () => {
+            tokenInput.value = "";
+            tokenStatus.textContent = "Token saved. Scans go to your history.";
+        });
+    });
+
+    document.getElementById("tokenClear").addEventListener("click", () => {
+        chrome.storage.local.remove("safenetToken", () => {
+            tokenStatus.textContent = "Token removed. Scans will not be saved.";
+        });
+    });
+
     const websiteUrl = document.getElementById("websiteUrl");
     const checkButton = document.getElementById("checkBtn");
     const result = document.getElementById("result");
@@ -32,13 +69,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        const wakeTimer = setTimeout(() => {
+            result.textContent = "Waking the server. This can take up to a minute after it has been idle...";
+        }, WAKE_NOTICE_MS);
 
         try {
             console.log("Sending URL to backend:", activeUrl);
 
+            const token = await getToken();
+            const headers = { "Content-Type": "application/json" };
+            if (token) {
+                headers.Authorization = `Bearer ${token}`;
+            }
+
             const response = await fetch(API_URL, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers,
                 body: JSON.stringify({ url: activeUrl }),
                 cache: "no-store",
                 signal: controller.signal
@@ -66,21 +112,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 "",
                 ...(data.indicators || []).map((item) => `• ${item}`),
                 "",
-                `Recommendation: ${(data.recommendations || [])[0] || "Review the website carefully."}`
+                `Recommendation: ${(data.recommendations || [])[0] || "Review the website carefully."}`,
+                "",
+                data.saved
+                    ? "Saved to your dashboard."
+                    : (token ? "Not saved: the token was not accepted. Generate a new one in the dashboard." : "Not saved: add your account token below to keep a history.")
             ];
             result.textContent = details.join("\n");
         } catch (error) {
             let message;
             if (error.name === "AbortError") {
-                message = "The scan timed out. The backend may be slow or not responding.";
+                message = "The scan timed out after 60 seconds. The server may be down; try again shortly.";
             } else if (error instanceof TypeError) {
-                message = `${error.message}. Check that the backend is running at 127.0.0.1:5000 and CORS is enabled.`;
+                message = `${error.message}. Check that the backend is reachable at ${SAFENET_API_BASE} and that its host is listed in manifest.json host_permissions.`;
             } else {
                 message = error.message;
             }
             result.textContent = `Scan failed: ${message}`;
         } finally {
             clearTimeout(timer);
+            clearTimeout(wakeTimer);
             checkButton.disabled = false;
             checkButton.textContent = "🛡️ SCAN WEBSITE";
         }
