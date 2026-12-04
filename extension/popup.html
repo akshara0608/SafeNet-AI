@@ -37,13 +37,26 @@
             <div id="result"></div>
         </div>
 
+        <details class="settings" id="settings">
+            <summary>Account token</summary>
+            <p>Paste the token from your dashboard (Integrations, Chrome extension) to save scans to your history. Without it, scans still work but are not saved.</p>
+            <input id="tokenInput" type="password" placeholder="sn_..." autocomplete="off" spellcheck="false">
+            <div class="settings-row">
+                <button id="tokenSave" type="button">Save token</button>
+                <button id="tokenClear" type="button" class="secondary">Remove</button>
+            </div>
+            <p id="tokenStatus" class="token-status"></p>
+            <a id="dashboardLink" href="#" target="_blank" rel="noopener">Open dashboard</a>
+        </details>
+
         <footer>
             Powered by Random Forest ML
-            <span>v1.0.0</span>
+            <span>v1.1.0</span>
         </footer>
 
     </div>
 
+    <script src="config.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

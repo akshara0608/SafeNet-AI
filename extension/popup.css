@@ -115,3 +115,57 @@ footer {
     border-top: 1px solid #24364a;
     padding-top: 15px;
 }
+
+.settings {
+    margin-top: 6px;
+    background: #17283a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12px;
+}
+
+.settings summary {
+    cursor: pointer;
+    color: #36d6b0;
+    font-weight: bold;
+}
+
+.settings p {
+    color: #9eb0c0;
+    font-size: 11px;
+    line-height: 1.5;
+    margin: 10px 0;
+}
+
+.settings input {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #2b4560;
+    background: #0b1726;
+    color: white;
+}
+
+.settings-row {
+    display: flex;
+    gap: 8px;
+}
+
+.settings-row button {
+    margin-top: 10px;
+    padding: 10px;
+}
+
+.settings button.secondary {
+    background: transparent;
+    border: 1px solid #2b4560;
+}
+
+.settings a {
+    color: #36d6b0;
+    font-size: 11px;
+}
+
+.token-status {
+    min-height: 14px;
+}
