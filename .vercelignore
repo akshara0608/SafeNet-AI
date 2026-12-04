@@ -1,0 +1,8 @@
+# Not needed to build or run the app. Keeps uploads small for `vercel deploy`.
+ml/dataset/
+extension/
+tests/
+venv/
+.venv/
+__pycache__/
+*.db

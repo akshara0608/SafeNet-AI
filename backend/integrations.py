@@ -8,7 +8,10 @@ Webhook alerts:
     plus a structured "safenet" object for custom receivers.
 """
 
+import ipaddress
 import json
+import os
+import socket
 import threading
 import urllib.request
 from datetime import datetime, timezone
@@ -18,6 +21,9 @@ from threatstore import get_setting, set_setting
 
 
 LEVEL_RANK = {"Low": 0, "Medium": 1, "High": 2, "Critical": 3}
+
+SYNC_WEBHOOKS = bool(os.environ.get("VERCEL")) or \
+    os.environ.get("SAFENET_SYNC_WEBHOOKS") == "1"
 
 DEFAULT_WEBHOOK = {
     "url": "",
@@ -32,11 +38,46 @@ DEFAULT_WEBHOOK = {
 # CONFIGURATION
 # ============================================================
 
-def get_webhook_config():
-    return {**DEFAULT_WEBHOOK, **get_setting("webhook", {})}
+def check_webhook_target(url):
+    """
+    Reject webhook targets that resolve to private, loopback, link-local
+    or otherwise non-public addresses (SSRF protection).
+    Raises ValueError. Set SAFENET_ALLOW_PRIVATE_WEBHOOKS=1 to skip
+    (local development only).
+    """
+
+    if os.environ.get("SAFENET_ALLOW_PRIVATE_WEBHOOKS") == "1":
+        return
+
+    host = urlparse(url).hostname
+
+    if not host:
+        raise ValueError("Webhook URL has no host")
+
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror:
+        raise ValueError("Webhook host could not be resolved")
+
+    for info in infos:
+        address = ipaddress.ip_address(info[4][0].split("%")[0])
+
+        if not address.is_global:
+            raise ValueError(
+                "Webhook URL must point to a public address"
+            )
 
 
-def save_webhook_config(url, enabled, min_level):
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def get_webhook_config(user_id):
+    return {**DEFAULT_WEBHOOK, **get_setting(user_id, "webhook", {})}
+
+
+def save_webhook_config(user_id, url, enabled, min_level):
     """
     Validate and store webhook settings. Raises ValueError on bad input.
     """
@@ -49,6 +90,8 @@ def save_webhook_config(url, enabled, min_level):
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             raise ValueError("Webhook URL must be an http(s) URL")
 
+        check_webhook_target(url)
+
     if enabled and not url:
         raise ValueError("Set a webhook URL before enabling alerts")
 
@@ -57,20 +100,20 @@ def save_webhook_config(url, enabled, min_level):
             "min_level must be one of: " + ", ".join(LEVEL_RANK)
         )
 
-    config = get_webhook_config()
+    config = get_webhook_config(user_id)
     config.update(url=url, enabled=bool(enabled), min_level=min_level)
-    set_setting("webhook", config)
+    set_setting(user_id, "webhook", config)
 
     return config
 
 
-def _record_status(status):
-    config = get_webhook_config()
+def _record_status(user_id, status):
+    config = get_webhook_config(user_id)
     config["last_status"] = status
     config["last_sent_at"] = datetime.now(timezone.utc).isoformat(
         timespec="seconds"
     )
-    set_setting("webhook", config)
+    set_setting(user_id, "webhook", config)
 
 
 # ============================================================
@@ -122,21 +165,24 @@ def send_webhook(url, payload, timeout=5):
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        check_webhook_target(url)
+        opener = urllib.request.build_opener(_NoRedirect)
+
+        with opener.open(request, timeout=timeout) as response:
             return f"Delivered (HTTP {response.status})"
 
     except Exception as e:
         return f"Failed: {e}"
 
 
-def notify_scan(result):
+def notify_scan(user_id, result):
     """
     Send an alert for this scan if webhooks are enabled and the scan
-    meets the minimum risk level. Runs in the background so the scan
-    response is not delayed.
+    meets the minimum risk level. Runs in the background on a long-running
+    server, or before the response on serverless hosts.
     """
 
-    config = get_webhook_config()
+    config = get_webhook_config(user_id)
 
     if not (config["enabled"] and config["url"]):
         return
@@ -145,17 +191,25 @@ def notify_scan(result):
         return
 
     def deliver():
-        _record_status(send_webhook(config["url"], build_payload(result)))
+        _record_status(
+            user_id, send_webhook(config["url"], build_payload(result))
+        )
 
-    threading.Thread(target=deliver, daemon=True).start()
+    # Serverless instances (Vercel) can be frozen as soon as the response
+    # is sent, which would drop a background send. There, deliver before
+    # responding; the 5 second timeout bounds the extra wait.
+    if SYNC_WEBHOOKS:
+        deliver()
+    else:
+        threading.Thread(target=deliver, daemon=True).start()
 
 
-def send_test_alert():
+def send_test_alert(user_id):
     """
     Send a sample alert synchronously and return the status.
     """
 
-    config = get_webhook_config()
+    config = get_webhook_config(user_id)
 
     if not config["url"]:
         raise ValueError("Set a webhook URL first")
@@ -171,6 +225,6 @@ def send_test_alert():
     }
 
     status = send_webhook(config["url"], build_payload(sample, test=True))
-    _record_status(status)
+    _record_status(user_id, status)
 
     return status
