@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy policy · SafeNet AI</title>
+<style>
+:root{--bg:#060e08;--line:#1a3321;--muted:#8ca393;--text:#d2f4dc;--green:#3df08a}
+*{box-sizing:border-box}
+body{margin:0;padding:40px 16px;background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),var(--bg);color:var(--text);font:15px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;border:1px solid #204129;border-radius:18px;background:linear-gradient(145deg,#0f1f13,#0a150d);padding:34px 32px}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:24px}
+.brand-mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#d3f5dd,#7e9284);color:#0a150d;font-weight:900;font-size:18px}
+.brand-name{font-size:17px;font-weight:750;letter-spacing:-.04em}.brand-name span{color:#7f9485;font-weight:500}
+h1{font-size:28px;letter-spacing:-.04em;margin:0 0 4px;font-weight:650}
+h2{font-size:17px;margin:30px 0 8px;font-weight:650}
+.updated{color:var(--muted);font-size:13px;margin:0 0 8px}
+p,li{color:#bcd9c4}
+ul{padding-left:20px}
+li{margin:4px 0}
+a{color:var(--green)}
+.foot{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);color:#5f7565;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="brand-mark">S</div><div class="brand-name">safenet<span>ai</span></div></div>
+  <h1>Privacy policy</h1>
+  <p class="updated">Last updated 4 December 2026</p>
+  <p>This policy covers the SafeNet AI website (safenet-ai-rosy.vercel.app) and the SafeNet AI Chrome extension. SafeNet AI checks whether a web address looks like a phishing site.</p>
+
+  <h2>What the extension does</h2>
+  <ul>
+    <li>When you open the extension's popup, it reads the address (URL) of the tab you are looking at and sends it to the SafeNet AI server to be checked. It does nothing while the popup is closed and never reads page content, form fields or other tabs.</li>
+    <li>If you paste an account token into the popup, it is kept in Chrome's local extension storage on your computer and sent with each check so the result is saved to your history.</li>
+  </ul>
+
+  <h2>What is checked, and how</h2>
+  <p>The risk score comes from a machine learning model that looks only at the text of the URL. SafeNet AI does not visit the website, download the page or look up the domain with any other service.</p>
+
+  <h2>What is stored</h2>
+  <ul>
+    <li><strong>Without an account:</strong> nothing about your check is saved. Your IP address is held briefly in server memory to limit how many checks one visitor can make per minute.</li>
+    <li><strong>With an account:</strong> your email address, a scrypt hash of your password (never the password itself) and a SHA-256 hash of your API token, if you create one.</li>
+    <li><strong>Your scan history:</strong> for each check made while signed in, the scheme, host, port and path of the URL, plus the result. The query string, fragment and any username or password in the URL are removed before saving. Scans older than 90 days are deleted automatically.</li>
+    <li><strong>Your settings,</strong> including a webhook address if you add one. If you turn on webhook alerts, results of high-risk scans are sent to the address you chose.</li>
+  </ul>
+
+  <h2>Who processes the data</h2>
+  <ul>
+    <li><strong>Vercel</strong> hosts the website and server. Like any web host, it records request logs, such as IP address and the page requested, for a limited time.</li>
+    <li><strong>Supabase</strong> hosts the database that holds accounts, scan history and settings, in the United States.</li>
+  </ul>
+  <p>Your data is not sold, shared with advertisers or used for anything other than showing you results, your history and reports. There is no advertising or analytics tracking.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>Clear your scan history at any time from the dashboard, under Settings.</li>
+    <li>Revoke your API token from Integrations. The extension then stops saving scans.</li>
+    <li>Delete your account from the dashboard. This removes your account, scan history and settings.</li>
+    <li>Remove the extension from Chrome to delete the token stored on your computer.</li>
+  </ul>
+
+  <h2>Security</h2>
+  <p>All traffic uses HTTPS. Sign-in cookies are HTTP-only and secure. Database access is restricted to the SafeNet AI server.</p>
+
+  <h2>Changes and contact</h2>
+  <p>If this policy changes, the date at the top is updated. Questions or requests: open an issue at <a href="https://github.com/akshara0608/SafeNet-AI/issues">github.com/akshara0608/SafeNet-AI/issues</a>.</p>
+
+  <p class="foot"><a href="/login">Back to SafeNet AI</a></p>
+</main>
+</body>
+</html>
