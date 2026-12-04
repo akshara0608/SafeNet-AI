@@ -3,6 +3,7 @@ const API_URL = `${SAFENET_API_BASE.replace(/\/+$/, "")}/api/analyze`;
 // A sleeping free-tier server can take close to a minute to wake up
 const REQUEST_TIMEOUT_MS = 60000;
 const WAKE_NOTICE_MS = 5000;
+const SCAN_LABEL = "🛡️ SCAN WEBSITE";
 
 function getToken() {
     return new Promise((resolve) => {
@@ -21,15 +22,38 @@ function normalizeUrl(rawUrl) {
     }
 }
 
+async function getCachedEntry(key) {
+    const { scanCache } = await chrome.storage.local.get({ scanCache: {} });
+    const entry = scanCache[key];
+    return entry && Date.now() - entry.t <= SafeNet.CACHE_TTL_MS ? entry : null;
+}
+
+async function putCachedEntry(key, entry) {
+    const { scanCache } = await chrome.storage.local.get({ scanCache: {} });
+    scanCache[key] = entry;
+    await chrome.storage.local.set({ scanCache });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     const tokenInput = document.getElementById("tokenInput");
     const tokenStatus = document.getElementById("tokenStatus");
     const dashboardLink = document.getElementById("dashboardLink");
+    const autoScanBox = document.getElementById("autoScan");
+    const mascot = document.getElementById("mascot");
+    const headline = document.getElementById("headline");
+    const lead = document.getElementById("lead");
 
     dashboardLink.href = SAFENET_API_BASE.replace(/\/+$/, "") + "/";
 
     getToken().then((token) => {
         tokenStatus.textContent = token ? "Token saved. Scans go to your history." : "No token saved.";
+    });
+
+    chrome.storage.local.get({ autoScan: true }, (items) => {
+        autoScanBox.checked = items.autoScan;
+    });
+    autoScanBox.addEventListener("change", () => {
+        chrome.storage.local.set({ autoScan: autoScanBox.checked });
     });
 
     document.getElementById("tokenSave").addEventListener("click", () => {
@@ -54,9 +78,35 @@ document.addEventListener("DOMContentLoaded", () => {
     const checkButton = document.getElementById("checkBtn");
     const result = document.getElementById("result");
     let activeUrl = "";
+    let tabId = null;
 
     result.style.whiteSpace = "pre-line";
     checkButton.disabled = true;
+
+    function setMood(mood) {
+        mascot.dataset.mood = mood;
+    }
+
+    function showEntry(entry, footnote) {
+        const danger = SafeNet.isDanger(entry);
+        const riskLevel = entry.c === "Legitimate" ? "Low" : entry.l;
+        setMood(danger ? "threat" : "safe");
+        headline.textContent = danger ? "Dangerous page blocked" : (entry.c === "Legitimate" ? "This page looks safe" : "Be careful on this page");
+        lead.textContent = danger
+            ? "SafeNet AI rated this page high risk and replaced it with a warning."
+            : "SafeNet AI checks every page you open. Scan again any time.";
+        result.classList.toggle("danger", danger);
+        result.textContent = [
+            `${entry.c} — ${riskLevel} risk (${entry.s ?? "N/A"}/100)`,
+            `Phishing probability: ${entry.p}%`,
+            "",
+            ...entry.i.map((item) => `• ${item}`),
+            "",
+            `Recommendation: ${entry.r || "Review the website carefully."}`,
+            "",
+            footnote,
+        ].join("\n");
+    }
 
     async function scanCurrentWebsite() {
         if (!activeUrl || !/^https?:\/\//i.test(activeUrl)) {
@@ -65,17 +115,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
         checkButton.disabled = true;
         checkButton.textContent = "SCANNING...";
+        setMood("scan");
+        headline.textContent = "Checking this page...";
+        result.classList.remove("danger");
         result.textContent = "Checking this website...";
+        if (tabId !== null) {
+            chrome.runtime.sendMessage({ type: "markTab", tabId, state: "scanning" });
+        }
 
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
         const wakeTimer = setTimeout(() => {
             result.textContent = "Waking the server. This can take up to a minute after it has been idle...";
         }, WAKE_NOTICE_MS);
+        let iconState = "normal";
 
         try {
-            console.log("Sending URL to backend:", activeUrl);
-
             const token = await getToken();
             const headers = { "Content-Type": "application/json" };
             if (token) {
@@ -101,24 +156,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error(data.error || `Backend returned HTTP ${response.status}.`);
             }
 
-            console.log("Backend response:", data);
+            const entry = { ...SafeNet.toEntry(data), reported: !!data.saved };
+            const key = SafeNet.pageKey(activeUrl);
+            await putCachedEntry(key, entry);
+            showEntry(entry, data.saved
+                ? "Saved to your dashboard."
+                : (token ? "Not saved: the token was not accepted. Generate a new one in the dashboard." : "Not saved: add your account token in Settings to keep a history."));
 
-            const score = Number.isFinite(Number(data.risk_score)) ? Math.round(Number(data.risk_score)) : "N/A";
-            const isLegitimate = String(data.classification || "").toLowerCase() === "legitimate";
-            const riskLevel = isLegitimate ? "Low" : data.risk_level;
-            const details = [
-                `${data.classification} — ${riskLevel} risk (${score}/100)`,
-                `Phishing probability: ${data.phishing_probability}%`,
-                "",
-                ...(data.indicators || []).map((item) => `• ${item}`),
-                "",
-                `Recommendation: ${(data.recommendations || [])[0] || "Review the website carefully."}`,
-                "",
-                data.saved
-                    ? "Saved to your dashboard."
-                    : (token ? "Not saved: the token was not accepted. Generate a new one in the dashboard." : "Not saved: add your account token below to keep a history.")
-            ];
-            result.textContent = details.join("\n");
+            if (SafeNet.isDanger(entry)) {
+                iconState = "danger";
+                if (tabId !== null) {
+                    chrome.runtime.sendMessage({ type: "blockTab", tabId, url: activeUrl, entry });
+                }
+            }
         } catch (error) {
             let message;
             if (error.name === "AbortError") {
@@ -128,17 +178,40 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 message = error.message;
             }
+            setMood("safe");
+            headline.textContent = "Scan failed";
             result.textContent = `Scan failed: ${message}`;
         } finally {
             clearTimeout(timer);
             clearTimeout(wakeTimer);
+            if (tabId !== null) {
+                chrome.runtime.sendMessage({ type: "markTab", tabId, state: iconState });
+            }
             checkButton.disabled = false;
-            checkButton.textContent = "🛡️ SCAN WEBSITE";
+            checkButton.textContent = SCAN_LABEL;
         }
     }
 
     chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
-        const rawUrl = tabs[0] && tabs[0].url ? tabs[0].url : "";
+        const tab = tabs[0] || {};
+        tabId = Number.isInteger(tab.id) ? tab.id : null;
+        const rawUrl = tab.url || "";
+
+        // The tab is showing the warning page for a blocked site
+        const blockedPage = chrome.runtime.getURL("blocked.html");
+        if (rawUrl.startsWith(blockedPage)) {
+            const key = decodeURIComponent(rawUrl.split("#")[1] || "");
+            websiteUrl.textContent = key || "Blocked page";
+            const entry = key ? await getCachedEntry(key) : null;
+            if (entry) {
+                showEntry(entry, "The page stays blocked. Close the tab or open a new one.");
+            } else {
+                setMood("threat");
+                headline.textContent = "Dangerous page blocked";
+            }
+            return;
+        }
+
         activeUrl = normalizeUrl(rawUrl);
         websiteUrl.textContent = activeUrl || "Unable to read the current website.";
 
@@ -148,6 +221,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         checkButton.disabled = false;
+        const cached = await getCachedEntry(SafeNet.pageKey(activeUrl));
+        if (cached) {
+            const when = Math.max(1, Math.round((Date.now() - cached.t) / 60000));
+            showEntry(cached, `Checked ${when} min ago. Press Scan website to check again.`);
+            return;
+        }
         await scanCurrentWebsite();
     });
 
