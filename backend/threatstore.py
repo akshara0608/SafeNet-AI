@@ -10,11 +10,15 @@ and builds per-user threat intelligence from them:
 """
 
 import json
+import logging
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse, urlunparse
 
 import db
+
+log = logging.getLogger("safenet")
 
 HIGH_RISK_LEVELS = ("High", "Critical")
 
@@ -68,11 +72,36 @@ _PURGE_EVERY = 200
 _inserts_since_purge = 0
 
 
-def init_db():
+def init_db(attempts=3):
     """
-    Create tables. A database from before user accounts existed has
-    scans/settings without user_id; those tables are renamed to
-    *_legacy and kept, not deleted.
+    Create tables, retrying on a collision.
+
+    Several function instances can start at once on a fresh database.
+    Postgres can then fail one CREATE TABLE IF NOT EXISTS with a
+    duplicate-key error on pg_type. A lock does not help behind the
+    Transaction pooler (statements may use different connections), so
+    retry: by the next attempt the other instance has created the table.
+    """
+
+    for attempt in range(1, attempts + 1):
+        try:
+            _create_tables()
+            return
+        except Exception as e:
+            if attempt == attempts:
+                raise
+            log.warning(
+                "Table setup collided with another instance (%s); retrying",
+                type(e).__name__
+            )
+            time.sleep(0.5 * attempt)
+
+
+def _create_tables():
+    """
+    A database from before user accounts existed has scans/settings
+    without user_id; those tables are renamed to *_legacy and kept,
+    not deleted.
     """
 
     for table in ("scans", "settings"):
