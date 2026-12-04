@@ -1,8 +1,8 @@
 """
 SafeNet-AI Threat Store
 
-Records every analyzed URL in a local SQLite database and builds
-threat intelligence from those scans:
+Records each signed-in user's scans (PostgreSQL or SQLite, see db.py)
+and builds per-user threat intelligence from them:
 1. Risk level distribution
 2. Detection signal frequency
 3. Most flagged domains
@@ -10,16 +10,15 @@ threat intelligence from those scans:
 """
 
 import json
+import logging
 import os
-import sqlite3
+import time
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 
+import db
 
-DB_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "safenet.db"
-)
+log = logging.getLogger("safenet")
 
 HIGH_RISK_LEVELS = ("High", "Critical")
 
@@ -68,57 +67,148 @@ SIGNALS = [
 # DATABASE
 # ============================================================
 
-def _connect():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+RETENTION_DAYS = int(os.environ.get("SAFENET_RETENTION_DAYS", "90"))
+_PURGE_EVERY = 200
+_inserts_since_purge = 0
 
 
-def init_db():
-    with _connect() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS scans (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                url TEXT NOT NULL,
-                host TEXT NOT NULL,
-                classification TEXT NOT NULL,
-                phishing_probability REAL NOT NULL,
-                risk_score REAL NOT NULL,
-                risk_level TEXT NOT NULL,
-                https INTEGER NOT NULL,
-                indicators TEXT NOT NULL,
-                features TEXT NOT NULL,
-                scanned_at TEXT NOT NULL
+def init_db(attempts=3):
+    """
+    Create tables, retrying on a collision.
+
+    Several function instances can start at once on a fresh database.
+    Postgres can then fail one CREATE TABLE IF NOT EXISTS with a
+    duplicate-key error on pg_type. A lock does not help behind the
+    Transaction pooler (statements may use different connections), so
+    retry: by the next attempt the other instance has created the table.
+    """
+
+    for attempt in range(1, attempts + 1):
+        try:
+            _create_tables()
+            return
+        except Exception as e:
+            if attempt == attempts:
+                raise
+            log.warning(
+                "Table setup collided with another instance (%s); retrying",
+                type(e).__name__
             )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS settings (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            )
-            """
-        )
+            time.sleep(0.5 * attempt)
 
 
-def get_setting(key, default=None):
-    with _connect() as conn:
-        row = conn.execute(
-            "SELECT value FROM settings WHERE key = ?", (key,)
-        ).fetchone()
+def _create_tables():
+    """
+    A database from before user accounts existed has scans/settings
+    without user_id; those tables are renamed to *_legacy and kept,
+    not deleted.
+    """
+
+    for table in ("scans", "settings"):
+        cols = db.table_columns(table)
+        if cols and "user_id" not in cols:
+            db.execute(f"ALTER TABLE {table} RENAME TO {table}_legacy")
+
+    db.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS users (
+            {db.id_column()},
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            token_hash TEXT UNIQUE,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    db.execute(
+        f"""
+        CREATE TABLE IF NOT EXISTS scans (
+            {db.id_column()},
+            user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            url TEXT NOT NULL,
+            host TEXT NOT NULL,
+            classification TEXT NOT NULL,
+            phishing_probability REAL NOT NULL,
+            risk_score REAL NOT NULL,
+            risk_level TEXT NOT NULL,
+            https INTEGER NOT NULL,
+            indicators TEXT NOT NULL,
+            features TEXT NOT NULL,
+            scanned_at TEXT NOT NULL
+        )
+        """
+    )
+    db.execute(
+        "CREATE INDEX IF NOT EXISTS scans_user_time "
+        "ON scans (user_id, scanned_at)"
+    )
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS settings (
+            user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            key TEXT NOT NULL,
+            value TEXT NOT NULL,
+            PRIMARY KEY (user_id, key)
+        )
+        """
+    )
+
+    if db.IS_POSTGRES:
+        _lock_down_tables()
+
+    purge_old_scans()
+
+
+def _lock_down_tables():
+    """
+    Supabase exposes tables in the public schema through its Data API
+    (PostgREST) to the anon and authenticated roles. Row level security
+    with no policies denies those roles every row. This app connects as
+    the table owner, which RLS does not restrict, so it keeps working.
+    Harmless on PostgreSQL servers that have no Data API.
+    """
+
+    tables = ["users", "scans", "settings"]
+
+    for legacy in ("scans_legacy", "settings_legacy"):
+        if db.table_columns(legacy):
+            tables.append(legacy)
+
+    for table in tables:
+        db.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+
+
+def purge_old_scans():
+    """
+    Delete scans older than SAFENET_RETENTION_DAYS (0 keeps everything).
+    """
+
+    if RETENTION_DAYS <= 0:
+        return 0
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
+
+    return db.execute(
+        "DELETE FROM scans WHERE scanned_at < ?",
+        (cutoff.isoformat(timespec="seconds"),)
+    )
+
+
+def get_setting(user_id, key, default=None):
+    row = db.fetchone(
+        "SELECT value FROM settings WHERE user_id = ? AND key = ?",
+        (user_id, key)
+    )
 
     return json.loads(row["value"]) if row else default
 
 
-def set_setting(key, value):
-    with _connect() as conn:
-        conn.execute(
-            "INSERT INTO settings (key, value) VALUES (?, ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (key, json.dumps(value))
-        )
+def set_setting(user_id, key, value):
+    db.execute(
+        "INSERT INTO settings (user_id, key, value) VALUES (?, ?, ?) "
+        "ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value",
+        (user_id, key, json.dumps(value))
+    )
 
 
 def _host_of(url):
@@ -126,64 +216,96 @@ def _host_of(url):
     return (parsed.hostname or url).lower()
 
 
-def record_scan(result):
+def storable_url(url):
     """
-    Store one result from analyze_url.analyze().
+    The URL as it is stored: scheme, host, port and path only.
+    Query strings, fragments and user:password@ often carry tokens,
+    email addresses or session IDs, so they are never saved.
     """
 
-    with _connect() as conn:
-        conn.execute(
-            """
-            INSERT INTO scans (
-                url, host, classification, phishing_probability,
-                risk_score, risk_level, https, indicators,
-                features, scanned_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                result["url"],
-                _host_of(result["url"]),
-                result["classification"],
-                result["phishing_probability"],
-                result["risk_score"],
-                result["risk_level"],
-                int(result["https"]),
-                json.dumps(result["indicators"]),
-                json.dumps(result["features"]),
-                datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            )
+    parsed = urlparse(url if "://" in url else "https://" + url)
+    host = parsed.hostname or ""
+
+    if parsed.port:
+        host = f"{host}:{parsed.port}"
+
+    if not host:
+        return url.split("?")[0].split("#")[0]
+
+    return urlunparse((parsed.scheme, host, parsed.path, "", "", ""))
+
+
+def record_scan(user_id, result):
+    """
+    Store one result from analyze_url.analyze() for a user.
+    """
+
+    global _inserts_since_purge
+
+    db.execute(
+        """
+        INSERT INTO scans (
+            user_id, url, host, classification, phishing_probability,
+            risk_score, risk_level, https, indicators,
+            features, scanned_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            user_id,
+            storable_url(result["url"]),
+            _host_of(result["url"]),
+            result["classification"],
+            result["phishing_probability"],
+            result["risk_score"],
+            result["risk_level"],
+            int(result["https"]),
+            json.dumps(result["indicators"]),
+            json.dumps(result["features"]),
+            datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
+    )
+
+    _inserts_since_purge += 1
+
+    if _inserts_since_purge >= _PURGE_EVERY:
+        _inserts_since_purge = 0
+        purge_old_scans()
 
 
-def clear_scans():
+def clear_scans(user_id):
     """
-    Delete every stored scan. Returns how many were removed.
+    Delete every stored scan of a user. Returns how many were removed.
     """
 
-    with _connect() as conn:
-        return conn.execute("DELETE FROM scans").rowcount
+    return db.execute("DELETE FROM scans WHERE user_id = ?", (user_id,))
+
+
+def count_scans(user_id):
+    row = db.fetchone(
+        "SELECT COUNT(*) AS n FROM scans WHERE user_id = ?", (user_id,)
+    )
+    return int(row["n"])
 
 
 # ============================================================
 # THREAT INTELLIGENCE SUMMARY
 # ============================================================
 
-def list_scans(days=None):
+def list_scans(user_id, days=None):
     """
-    Return stored scans, newest first.
+    Return a user's stored scans, newest first.
     days: only scans from the last N days (None = all).
     """
 
-    query = "SELECT * FROM scans"
-    params = ()
+    query = "SELECT * FROM scans WHERE user_id = ?"
+    params = [user_id]
 
     if days:
         since = datetime.now(timezone.utc) - timedelta(days=days)
-        query += " WHERE scanned_at >= ?"
-        params = (since.isoformat(timespec="seconds"),)
+        query += " AND scanned_at >= ?"
+        params.append(since.isoformat(timespec="seconds"))
 
-    with _connect() as conn:
-        rows = conn.execute(query + " ORDER BY id DESC", params).fetchall()
+    rows = db.fetchall(query + " ORDER BY id DESC", params)
 
     return [
         {
@@ -202,8 +324,8 @@ def list_scans(days=None):
     ]
 
 
-def threat_summary(recent_limit=10, days=None):
-    scans = list_scans(days)
+def threat_summary(user_id, recent_limit=10, days=None):
+    scans = list_scans(user_id, days)
 
     high_risk = [s for s in scans if s["risk_level"] in HIGH_RISK_LEVELS]
 
