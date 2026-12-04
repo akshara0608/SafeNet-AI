@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanning · SafeNet AI</title>
+    <link rel="stylesheet" href="mascot.css">
+    <link rel="stylesheet" href="scanning.css">
+</head>
+<body>
+<main>
+    <svg class="kraken" id="mascot" data-mood="scan" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SafeNet AI mascot">
+  <defs>
+    <radialGradient id="kr-hg" cx="50%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#1f7a48"/><stop offset=".6" stop-color="#0d3b25"/><stop offset="1" stop-color="#09130b"/>
+    </radialGradient>
+    <filter id="kr-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="kr-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="kr-hclip"><path d="M110 150C110 60 150 25 200 25S290 60 290 150C290 190 260 215 200 215S110 190 110 150Z"/></clipPath>
+
+    <path id="kr-p1" d="M178 195C120 225 80 250 62 298C48 338 82 362 100 342"/>
+    <path id="kr-p2" d="M186 205C152 258 132 298 122 348C116 380 152 386 152 364"/>
+    <path id="kr-p3" d="M196 210C186 268 192 318 178 362C172 384 198 392 198 374"/>
+    <path id="kr-p4" d="M165 185C102 186 42 200 26 250C16 285 46 292 52 270"/>
+    </defs>
+
+  <g class="float">
+    <!-- tentacles (right side is a mirror) -->
+    <g class="tents">
+      <g class="t t4"><use href="#kr-p4" class="body"/><use href="#kr-p4" class="shine"/><use href="#kr-p4" class="dots"/></g>
+      <g class="t t1"><use href="#kr-p1" class="body"/><use href="#kr-p1" class="shine"/><use href="#kr-p1" class="dots"/></g>
+      <g class="t t2"><use href="#kr-p2" class="body"/><use href="#kr-p2" class="shine"/><use href="#kr-p2" class="dots"/></g>
+      <g class="t t3"><use href="#kr-p3" class="body"/><use href="#kr-p3" class="shine"/><use href="#kr-p3" class="dots"/></g>
+    </g>
+    <g class="tents mirror" transform="translate(400 0) scale(-1 1)">
+      <g class="t t4"><use href="#kr-p4" class="body"/><use href="#kr-p4" class="shine"/><use href="#kr-p4" class="dots"/></g>
+      <g class="t t1"><use href="#kr-p1" class="body"/><use href="#kr-p1" class="shine"/><use href="#kr-p1" class="dots"/></g>
+      <g class="t t2"><use href="#kr-p2" class="body"/><use href="#kr-p2" class="shine"/><use href="#kr-p2" class="dots"/></g>
+      <g class="t t3"><use href="#kr-p3" class="body"/><use href="#kr-p3" class="shine"/><use href="#kr-p3" class="dots"/></g>
+    </g>
+
+    <!-- head -->
+    <g class="head">
+      <path d="M110 150C110 60 150 25 200 25S290 60 290 150C290 190 260 215 200 215S110 190 110 150Z" fill="url(#kr-hg)" stroke="#2fb868" stroke-opacity=".5" stroke-width="2"/>
+      <g clip-path="url(#kr-hclip)">
+        <path d="M200 25V105" stroke="#27a35f" stroke-width="3" opacity=".6"/>
+        <path d="M150 40C165 70 175 95 180 115M250 40C235 70 225 95 220 115" stroke="#27a35f" stroke-width="2.5" fill="none" opacity=".4"/>
+        <circle class="spot" cx="140" cy="95" r="3.5"/><circle class="spot" cx="160" cy="70" r="3" style="animation-delay:-1s"/>
+        <circle class="spot" cx="260" cy="95" r="3.5" style="animation-delay:-.5s"/><circle class="spot" cx="240" cy="70" r="3" style="animation-delay:-1.8s"/>
+        <circle class="spot" cx="200" cy="55" r="3.5" style="animation-delay:-2.2s"/>
+        <circle class="spot" cx="128" cy="150" r="3" style="animation-delay:-1.3s"/><circle class="spot" cx="272" cy="150" r="3" style="animation-delay:-.2s"/>
+        <path class="scanline" d="M105 0H295"/>
+      </g>
+      <!-- brows -->
+      <path d="M135 122L185 138M265 122L215 138" stroke="#060d07" stroke-width="9" stroke-linecap="round"/>
+      <!-- eyes -->
+      <g class="eye">
+        <ellipse class="eyeglow" cx="162" cy="148" rx="26" ry="18"/><ellipse class="eyeglow" cx="238" cy="148" rx="26" ry="18"/>
+        <ellipse class="eyeball" cx="162" cy="148" rx="19" ry="13"/><ellipse class="eyeball" cx="238" cy="148" rx="19" ry="13"/>
+        <g class="pupils">
+          <rect class="pupil" x="159" y="138" width="6" height="20" rx="3"/><rect class="pupil" x="235" y="138" width="6" height="20" rx="3"/>
+        </g>
+      </g>
+      <!-- mouth -->
+      <path d="M180 190Q200 200 220 190" stroke="#060d07" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
+    <p class="label">Scanning<span class="dots"></span></p>
+    <p class="url" id="url"></p>
+    <p class="slow" id="slow">Waking the SafeNet AI server. This can take up to a minute after it has been idle.</p>
+</main>
+<script src="shared.js"></script>
+<script src="scanning.js"></script>
+</body>
+</html>

@@ -197,6 +197,14 @@ document.addEventListener("DOMContentLoaded", () => {
         tabId = Number.isInteger(tab.id) ? tab.id : null;
         const rawUrl = tab.url || "";
 
+        // The tab is showing the scanning screen
+        if (rawUrl.startsWith(chrome.runtime.getURL("scanning.html"))) {
+            websiteUrl.textContent = SafeNet.pageKey(decodeURIComponent(rawUrl.split("#")[1] || ""));
+            setMood("scan");
+            headline.textContent = "Checking this page...";
+            return;
+        }
+
         // The tab is showing the warning page for a blocked site
         const blockedPage = chrome.runtime.getURL("blocked.html");
         if (rawUrl.startsWith(blockedPage)) {
