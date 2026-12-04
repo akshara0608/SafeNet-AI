@@ -280,11 +280,20 @@ Run unit tests and validation benchmarks using Python's test runner:
 
 ```bash
 # Run prediction threshold and normalization invariant tests
-python -m unittest tests/test_prediction_thresholds.py
+python -m unittest ml/test_prediction_thresholds.py
 
 # Run real-world validation against live benign and phishing URLs
-python tests/test_real_world.py
+python ml/test_real_world.py
+
+# Accounts, per-user data, tokens and rate limits (SQLite, or PostgreSQL via DATABASE_URL)
+python tests/test_multiuser.py
+
+# The real model loads and scores URLs as expected
+python tests/test_model_smoke.py
 ```
+
+GitHub Actions runs the last two on every pull request and deploys `main`
+to Vercel when they pass. See [docs/CI_CD.md](docs/CI_CD.md).
 
 ---
 
