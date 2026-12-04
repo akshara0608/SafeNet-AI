@@ -221,12 +221,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         activeUrl = normalizeUrl(rawUrl);
-        websiteUrl.textContent = activeUrl || "Unable to read the current website.";
-
         if (!/^https?:\/\//i.test(activeUrl)) {
-            result.textContent = "Chrome internal pages and local files cannot be scanned.";
+            // New tab, browser settings, extension pages and local files:
+            // the browser does not share these addresses, and they are not websites.
+            websiteUrl.textContent = activeUrl && !/^(chrome|brave|edge|about):/i.test(activeUrl)
+                ? activeUrl
+                : "New tab or browser page";
+            headline.textContent = "Nothing to check here";
+            lead.textContent = "Open any website and SafeNet AI checks it automatically.";
+            checkButton.textContent = "OPEN A WEBSITE TO SCAN";
             return;
         }
+
+        websiteUrl.textContent = activeUrl;
 
         checkButton.disabled = false;
         const cached = await getCachedEntry(SafeNet.pageKey(activeUrl));

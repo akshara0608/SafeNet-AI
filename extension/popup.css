@@ -203,3 +203,12 @@ footer {
 #result.danger {
     color: #ff8a8a;
 }
+
+button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+button:disabled:hover {
+    background: #087f70;
+}
