@@ -370,7 +370,7 @@
 
 <body>
   <nav class="toolbar" aria-label="Report actions">
-    <a class="back-link" href="/">← Back to dashboard</a>
+    <a class="back-link" href="/dashboard">← Back to dashboard</a>
     <button class="print-button" id="printButton" type="button">
       Print / Save as PDF
     </button>
@@ -788,7 +788,7 @@
         );
 
         if (response.status === 401) {
-          window.location.href = "/login";
+          window.location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search);
           return;
         }
 

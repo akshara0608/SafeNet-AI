@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
+from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 
 from flask import (
@@ -181,20 +182,53 @@ def _limited(bucket, key, limit, window):
 # PAGES
 # ============================================================
 
+# Site map (one host, so the sign-in cookie covers every page):
+#   /                  product landing page, signed in or not
+#   /login, /signup    sign in / create an account
+#   /dashboard         the dashboard (signed in only)
+#   /dashboard/report  printable report (signed in only)
+#   /privacy           privacy policy (linked from the Chrome Web Store)
+
+def _safe_next(value, default="/dashboard"):
+    """Only follow ?next= to a page on this site, never to another host."""
+    if (isinstance(value, str) and value.startswith("/")
+            and not value.startswith("//") and "\\" not in value
+            and not value.startswith("/api/")):
+        return value
+    return default
+
+
+def _to_login():
+    nxt = request.full_path if request.query_string else request.path
+    return redirect("/login?next=" + quote(nxt, safe="/"))
+
+
 @app.route("/")
 def home():
-    # Signed out: product landing page. Signed in: the dashboard.
+    return send_from_directory(FRONTEND_DIR, "landing.html")
+
+
+@app.route("/dashboard")
+@app.route("/dashboard/")
+def dashboard_page():
     if auth.current_user() is None:
-        return send_from_directory(FRONTEND_DIR, "landing.html")
+        return _to_login()
     return send_from_directory(FRONTEND_DIR, "mainindex.html")
 
 
-@app.route("/report")
+@app.route("/dashboard/report")
 def report_page():
     if auth.current_user() is None:
-        return redirect("/login")
+        return _to_login()
     # Printable report; reads ?days= and calls /api/reports
     return send_from_directory(FRONTEND_DIR, "report.html")
+
+
+@app.route("/report")
+def old_report_page():
+    # Moved under /dashboard; keep old links and bookmarks working
+    qs = request.query_string.decode("latin-1")
+    return redirect("/dashboard/report" + ("?" + qs if qs else ""), code=301)
 
 
 @app.route("/privacy")
@@ -203,9 +237,10 @@ def privacy_page():
 
 
 @app.route("/login")
+@app.route("/signup")
 def login_page():
     if auth.current_user() is not None:
-        return redirect("/")
+        return redirect(_safe_next(request.args.get("next")))
     return send_from_directory(FRONTEND_DIR, "login.html")
 
 

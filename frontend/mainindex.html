@@ -134,7 +134,7 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-  <div class="brand"><div class="brand-mark">S</div><div class="brand-name">safenet<span>ai</span></div></div>
+  <a class="brand" href="/" title="SafeNet AI home"><div class="brand-mark">S</div><div class="brand-name">safenet<span>ai</span></div></a>
   <div class="workspace"><div class="workspace-icon">⌘</div><div><small>WORKSPACE</small><strong>Security Operations</strong></div><span style="margin-left:auto;color:#6a7c6f">⌄</span></div>
   <div class="nav-label">Platform</div>
   <nav class="nav" aria-label="Main navigation">
@@ -253,7 +253,7 @@ body{background:radial-gradient(ellipse at 65% -20%,#124a2c 0%,transparent 42%),
     <section class="card table-card" id="reportsPanel"><div class="card-head"><div><h2>Reports</h2><p>Summaries and exports of scans stored on this backend</p></div>
         <div class="period" id="reportPeriod"><button class="text-btn" data-days="1">24 h</button><button class="text-btn active" data-days="7">7 days</button><button class="text-btn" data-days="30">30 days</button><button class="text-btn" data-days="all">All time</button></div></div>
       <div class="ti-stats"><div><b id="rpTotal">0</b>URLs scanned</div><div><b id="rpHigh">0</b>High / critical</div><div><b id="rpPhish">0</b>Classified phishing</div><div><b id="rpAvg">0</b>Average risk score</div></div>
-      <div class="rp-actions"><a class="primary" id="rpPrint" href="/report?days=7" target="_blank" rel="noopener">⎙ Open printable report</a><a class="ghost" id="rpCsv" href="/api/reports/csv?days=7">↧ Download CSV</a></div>
+      <div class="rp-actions"><a class="primary" id="rpPrint" href="/dashboard/report?days=7" target="_blank" rel="noopener">⎙ Open printable report</a><a class="ghost" id="rpCsv" href="/api/reports/csv?days=7">↧ Download CSV</a></div>
       <div class="rp-note">The printable report includes risk distribution, detection signals, most flagged domains and every scan in the period. Use your browser's print dialog to save it as PDF.</div>
     </section>
     <section class="card table-card" id="integrationsPanel"><div class="card-head"><div><h2>Integrations</h2><p>Send alerts and connect other tools to SafeNet</p></div></div>
@@ -366,7 +366,7 @@ const API_URL='/api/analyze';
 async function apiFetch(url,opts={}){
  const headers=Object.assign({'X-SafeNet-Request':'1'},opts.headers||{});
  const res=await fetch(url,Object.assign({},opts,{headers,credentials:'same-origin'}));
- if(res.status===401&&!String(url).startsWith('/api/auth/')){location.href='/login';throw new Error('Signed out')}
+ if(res.status===401&&!String(url).startsWith('/api/auth/')){location.href='/login?next=/dashboard';throw new Error('Signed out')}
  return res;
 }
 // Map the backend risk_level (Low / Medium / High / Critical) to a table row
@@ -589,7 +589,7 @@ setInterval(updateRelativeTimes,15000);
 // ----- Reports -----
 let reportDays='7';
 async function loadReport(){
- const q='?days='+reportDays;$('#rpPrint').href='/report'+q;$('#rpCsv').href='/api/reports/csv'+q;
+ const q='?days='+reportDays;$('#rpPrint').href='/dashboard/report'+q;$('#rpCsv').href='/api/reports/csv'+q;
  try{const res=await apiFetch('/api/reports'+q);const r=await res.json();if(!res.ok||r.error)throw new Error(r.error||res.status);
   const s=r.summary;$('#rpTotal').textContent=s.total_scans;$('#rpHigh').textContent=s.high_risk_scans;$('#rpPhish').textContent=s.phishing_scans;$('#rpAvg').textContent=s.avg_risk_score;}
  catch(err){toast('Reports unavailable',err.message)}
@@ -678,7 +678,7 @@ async function loadAccount(){
   $('#userEmail').textContent=d.user.email;$('#userEmail').title=d.user.email;$('#userAvatar').textContent=d.user.email.slice(0,2).toUpperCase();showToken(d.user.has_token)}
  catch(err){}
 }
-$('#logoutBtn').addEventListener('click',async()=>{try{await apiFetch('/api/auth/logout',{method:'POST'})}finally{location.href='/login'}});
+$('#logoutBtn').addEventListener('click',async()=>{try{await apiFetch('/api/auth/logout',{method:'POST'})}finally{location.href='/'}});
 $('#tkCreate').addEventListener('click',async()=>{
  if(!$('#tkRevoke').disabled&&!confirm('Generate a new token? The current one stops working.'))return;
  try{const res=await apiFetch('/api/auth/token',{method:'POST'});const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);
@@ -693,7 +693,7 @@ $('#tkRevoke').addEventListener('click',async()=>{
 });
 $('#acDelete').addEventListener('click',async()=>{
  const pw=prompt('Delete your account and all of its data permanently? Enter your password to confirm.');if(!pw)return;
- try{const res=await apiFetch('/api/auth/account',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);location.href='/login'}
+ try{const res=await apiFetch('/api/auth/account',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);location.href='/'}
  catch(err){toast('Could not delete account',err.message)}
 });
 loadAccount();
