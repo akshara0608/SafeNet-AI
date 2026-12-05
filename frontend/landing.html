@@ -377,7 +377,7 @@ footer .fine{text-align:center;font-size:12.5px;color:#7b7566;margin-top:18px}
       <a href="#how">How it works</a>
       <a href="#try">Try it</a>
       <a href="#faq">FAQ</a>
-      <a href="/login">Sign in</a>
+      <a href="/login" id="navAuth">Sign in</a>
     </nav>
     <a class="btn btn-amber btn-sm" href="https://chromewebstore.google.com/detail/safenet-ai/kodghjgnobipapboikocnjfnmmnaombl" target="_blank" rel="noopener">Add to Chrome</a>
   </div>
@@ -577,7 +577,7 @@ footer .fine{text-align:center;font-size:12.5px;color:#7b7566;margin-top:18px}
           <svg class="pi ic" viewBox="0 0 24 24" style="color:var(--amber)"><use href="#i-chart"/></svg>
           <h3>Dashboard account</h3>
           <div class="price">₹0 <small>email and password</small></div>
-          <a class="btn btn-line" href="/login?mode=signup">Create a free account</a>
+          <a class="btn btn-line" href="/signup" id="planAuth">Create a free account</a>
         </div>
         <ul>
           <li>Scan any link by hand</li>
@@ -619,7 +619,7 @@ footer .fine{text-align:center;font-size:12.5px;color:#7b7566;margin-top:18px}
         <a href="/privacy">Privacy policy</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/akshara0608/SafeNet-AI" target="_blank" rel="noopener">GitHub</a>
-        <a href="/login">Dashboard</a>
+        <a href="/dashboard">Dashboard</a>
       </nav>
     </div>
     <div class="fine">© 2026 SafeNet AI. A risk estimate, not a guarantee. Chrome is a trademark of Google LLC.</div>
@@ -827,6 +827,15 @@ footer .fine{text-align:center;font-size:12.5px;color:#7b7566;margin-top:18px}
   };
   pickBtns.forEach((b) => b.addEventListener("click", () => pick(Number(b.dataset.plan))));
   planSwitch.addEventListener("click", () => pick(planSwitch.getAttribute("aria-checked") === "true" ? 0 : 1));
+
+  // ---------------------------------------------------------------- signed-in visitors
+  fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" }).then((r) => {
+    if (!r.ok) return;
+    const nav = document.getElementById("navAuth");
+    nav.textContent = "Open dashboard"; nav.href = "/dashboard";
+    const plan = document.getElementById("planAuth");
+    plan.textContent = "Open your dashboard"; plan.href = "/dashboard";
+  }).catch(() => {});
 
   // ---------------------------------------------------------------- live scanner
   const form = document.getElementById("tryForm"), input = document.getElementById("tryInput");

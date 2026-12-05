@@ -60,8 +60,15 @@ anon = app.test_client()
 # Pages
 r = anon.get("/")
 check("landing page served when signed out", r.status_code == 200 and b"Stop phishing" in r.data)
-check("report redirects when signed out", anon.get("/report").status_code == 302)
+r = anon.get("/dashboard")
+check("dashboard redirects to login when signed out", r.status_code == 302 and r.headers["Location"].endswith("/login?next=/dashboard"))
+r = anon.get("/dashboard/report?days=30")
+check("report redirects to login with next", r.status_code == 302 and "next=/dashboard/report%3Fdays%3D30" in r.headers["Location"], r.headers.get("Location"))
+r = anon.get("/report?days=7")
+check("old /report moved permanently", r.status_code == 301 and r.headers["Location"].endswith("/dashboard/report?days=7"))
 check("login page served", anon.get("/login").status_code == 200)
+check("signup page served", anon.get("/signup").status_code == 200)
+check("privacy page served", anon.get("/privacy").status_code == 200)
 check("health ok", anon.get("/api/health").get_json()["model_loaded"] is True)
 
 # Sign-up validation
@@ -79,7 +86,17 @@ check("wrong password 401", c.post("/api/auth/login", json={"email": "a@example.
 check("unknown email 401", c.post("/api/auth/login", json={"email": "z@example.com", "password": "whatever1"}, headers=H).status_code == 401)
 check("correct login", c.post("/api/auth/login", json={"email": "a@example.com", "password": "password-a1"}, headers=H).status_code == 200)
 r = c.get("/")
-check("dashboard served when signed in", r.status_code == 200 and b"Stop phishing" not in r.data)
+check("landing page served when signed in", r.status_code == 200 and b"Stop phishing" in r.data)
+r = c.get("/dashboard")
+check("dashboard served when signed in", r.status_code == 200 and b"Stop phishing" not in r.data and b"Threat Intelligence" in r.data)
+check("report served when signed in", c.get("/dashboard/report").status_code == 200)
+r = c.get("/login")
+check("login goes to dashboard when signed in", r.status_code == 302 and r.headers["Location"].endswith("/dashboard"))
+r = c.get("/signup?next=/dashboard/report%3Fdays%3D30")
+check("signed-in signup follows next", r.status_code == 302 and r.headers["Location"].endswith("/dashboard/report?days=30"), r.headers.get("Location"))
+for bad in ["//evil.example", "https://evil.example", "/\\evil.example", "/api/auth/logout"]:
+    r = c.get("/login", query_string={"next": bad})
+    check(f"next ignored: {bad}", r.status_code == 302 and r.headers["Location"].endswith("/dashboard"), r.headers.get("Location"))
 
 # Protected reads
 for path in ["/api/threats", "/api/reports", "/api/reports/csv", "/api/settings", "/api/integrations", "/api/auth/me"]:

@@ -65,11 +65,20 @@ function setMode(next) {
   $('#password').autocomplete = signup ? 'new-password' : 'current-password';
   $('#pwHint').hidden = !signup;
   $('#error').textContent = '';
+  document.title = (signup ? 'Create account' : 'Sign in') + ' · SafeNet AI';
+  const path = signup ? '/signup' : '/login';
+  if (location.pathname !== path) history.replaceState(null, '', path + location.search);
+}
+
+// Where to go after signing in: only pages on this site, never another host
+function nextPage() {
+  const n = new URLSearchParams(location.search).get('next') || '';
+  return n.startsWith('/') && !n.startsWith('//') && !n.includes('\\') && !n.startsWith('/api/') ? n : '/dashboard';
 }
 
 $('#tabLogin').addEventListener('click', () => setMode('login'));
 $('#tabSignup').addEventListener('click', () => setMode('signup'));
-if (new URLSearchParams(location.search).get('mode') === 'signup') setMode('signup');
+if (location.pathname === '/signup' || new URLSearchParams(location.search).get('mode') === 'signup') setMode('signup');
 
 fetch('/api/health', { cache: 'no-store' })
   .then(r => r.json())
@@ -97,7 +106,7 @@ $('#form').addEventListener('submit', async e => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Request failed (HTTP ${res.status})`);
-    location.href = '/';
+    location.href = nextPage();
   } catch (err) {
     $('#error').textContent = err instanceof TypeError ? 'Could not reach the server.' : err.message;
   } finally {
