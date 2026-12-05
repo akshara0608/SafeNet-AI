@@ -98,6 +98,25 @@ for bad in ["//evil.example", "https://evil.example", "/\\evil.example", "/api/a
     r = c.get("/login", query_string={"next": bad})
     check(f"next ignored: {bad}", r.status_code == 302 and r.headers["Location"].endswith("/dashboard"), r.headers.get("Location"))
 
+# SafeNet's own site is never reported as phishing (it sits on vercel.app)
+OWN = "https://safenet-ai-rosy.vercel.app"
+def scan(url, base=OWN):
+    return anon.post("/api/analyze", json={"url": url}, headers=H, base_url=base).get_json()
+d = scan(OWN + "/")
+check("own site is Legitimate", d["classification"] == "Legitimate" and d["risk_score"] == 0 and d["phishing_probability"] == 0 and d.get("own_site") is True, d)
+d = scan("safenet-ai-rosy.vercel.app/dashboard")
+check("own site path without scheme is Legitimate", d["classification"] == "Legitimate" and d.get("own_site") is True, d)
+d = scan("https://safenet-ai-rosy.vercel.app.evil.example/login")
+check("lookalike of own host still checked", not d.get("own_site"), d)
+d = scan("https://other-site.vercel.app/")
+check("other vercel.app sites still checked", not d.get("own_site") and d.get("indicators") != ["This is SafeNet AI's own website."], d)
+d = scan(OWN + "/", base="https://somewhere-else.example")
+check("own host only trusted when it serves the API", not d.get("own_site"), d)
+os.environ["SAFENET_TRUSTED_HOSTS"] = "safenet.example, https://app.safenet.example"
+d = scan("https://app.safenet.example/dashboard", base="http://localhost")
+check("SAFENET_TRUSTED_HOSTS respected", d.get("own_site") is True, d)
+del os.environ["SAFENET_TRUSTED_HOSTS"]
+
 # Protected reads
 for path in ["/api/threats", "/api/reports", "/api/reports/csv", "/api/settings", "/api/integrations", "/api/auth/me"]:
     check(f"anon blocked {path}", anon.get(path).status_code == 401)

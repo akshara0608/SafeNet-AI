@@ -4,6 +4,18 @@ const API_URL = `${SAFENET_API_BASE.replace(/\/+$/, "")}/api/analyze`;
 const REQUEST_TIMEOUT_MS = 60000;
 const WAKE_NOTICE_MS = 5000;
 const SCAN_LABEL = "🛡️ SCAN WEBSITE";
+const SITE_BASE = SAFENET_API_BASE.replace(/\/+$/, "");
+const OWN_HOST = new URL(SAFENET_API_BASE).host;
+
+// SafeNet's own website (the dashboard and landing page) is never checked,
+// the same as automatic checks in background.js.
+function isOwnSite(rawUrl) {
+    try {
+        return new URL(rawUrl).host === OWN_HOST;
+    } catch {
+        return false;
+    }
+}
 
 function getToken() {
     return new Promise((resolve) => {
@@ -43,7 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const headline = document.getElementById("headline");
     const lead = document.getElementById("lead");
 
-    dashboardLink.href = SAFENET_API_BASE.replace(/\/+$/, "") + "/";
+    dashboardLink.href = SITE_BASE + "/dashboard";
 
     getToken().then((token) => {
         tokenStatus.textContent = token ? "Token saved. Scans go to your history." : "No token saved.";
@@ -87,14 +99,20 @@ document.addEventListener("DOMContentLoaded", () => {
         mascot.dataset.mood = mood;
     }
 
-    function showEntry(entry, footnote) {
+    // blocked: true only when this tab is (or is about to be) the warning page
+    function showEntry(entry, footnote, blocked = false) {
         const danger = SafeNet.isDanger(entry);
         const riskLevel = entry.c === "Legitimate" ? "Low" : entry.l;
         setMood(danger ? "threat" : "safe");
-        headline.textContent = danger ? "Dangerous page blocked" : (entry.c === "Legitimate" ? "This page looks safe" : "Be careful on this page");
-        lead.textContent = danger
-            ? "SafeNet AI rated this page high risk and replaced it with a warning."
-            : "SafeNet AI checks every page you open. Scan again any time.";
+        if (danger) {
+            headline.textContent = blocked ? "Dangerous page blocked" : "This page looks dangerous";
+            lead.textContent = blocked
+                ? "SafeNet AI rated this page high risk and replaced it with a warning."
+                : "SafeNet AI rated this page high risk. Don't enter passwords or payment details here.";
+        } else {
+            headline.textContent = entry.c === "Legitimate" ? "This page looks safe" : "Be careful on this page";
+            lead.textContent = "SafeNet AI checks every page you open. Scan again any time.";
+        }
         result.classList.toggle("danger", danger);
         result.textContent = [
             `${entry.c} — ${riskLevel} risk (${entry.s ?? "N/A"}/100)`,
@@ -109,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function scanCurrentWebsite() {
-        if (!activeUrl || !/^https?:\/\//i.test(activeUrl)) {
+        if (!activeUrl || !/^https?:\/\//i.test(activeUrl) || isOwnSite(activeUrl)) {
             return;
         }
 
@@ -161,7 +179,8 @@ document.addEventListener("DOMContentLoaded", () => {
             await putCachedEntry(key, entry);
             showEntry(entry, data.saved
                 ? "Saved to your dashboard."
-                : (token ? "Not saved: the token was not accepted. Generate a new one in the dashboard." : "Not saved: add your account token in Settings to keep a history."));
+                : (token ? "Not saved: the token was not accepted. Generate a new one in the dashboard." : "Not saved: add your account token in Settings to keep a history."),
+                SafeNet.isDanger(entry) && tabId !== null);
 
             if (SafeNet.isDanger(entry)) {
                 iconState = "danger";
@@ -212,7 +231,7 @@ document.addEventListener("DOMContentLoaded", () => {
             websiteUrl.textContent = key || "Blocked page";
             const entry = key ? await getCachedEntry(key) : null;
             if (entry) {
-                showEntry(entry, "The page stays blocked. Close the tab or open a new one.");
+                showEntry(entry, "The page stays blocked. Close the tab or open a new one.", true);
             } else {
                 setMood("threat");
                 headline.textContent = "Dangerous page blocked";
@@ -234,6 +253,16 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         websiteUrl.textContent = activeUrl;
+
+        if (isOwnSite(activeUrl)) {
+            setMood("safe");
+            headline.textContent = "This is SafeNet AI";
+            lead.textContent = "SafeNet AI's own website and dashboard are not checked.";
+            result.classList.remove("danger");
+            result.textContent = "";
+            checkButton.textContent = "NOTHING TO CHECK HERE";
+            return;
+        }
 
         checkButton.disabled = false;
         const cached = await getCachedEntry(SafeNet.pageKey(activeUrl));

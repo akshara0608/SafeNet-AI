@@ -19,7 +19,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 from datetime import datetime, timedelta, timezone
 
 from flask import (
@@ -351,6 +351,43 @@ def delete_account():
 # ANALYSIS
 # ============================================================
 
+# SafeNet's own site sits on vercel.app, a free hosting platform, so the
+# model scores it as phishing. Pages on the host serving this API (plus
+# Vercel's production host and SAFENET_TRUSTED_HOSTS, comma separated)
+# are reported as SafeNet's own site instead. Exact host match only:
+# other *.vercel.app sites are still checked normally.
+def _own_hosts():
+    hosts = {(request.host or "").split(":")[0].lower()}
+    for name in ("VERCEL_PROJECT_PRODUCTION_URL", "SAFENET_TRUSTED_HOSTS"):
+        for h in os.environ.get(name, "").split(","):
+            h = h.strip().lower()
+            if h:
+                hosts.add(urlparse(h if "://" in h else "//" + h).hostname or "")
+    hosts.discard("")
+    return hosts
+
+
+def _own_site_result(result):
+    url = result.get("url") or ""
+    host = (urlparse(url if "://" in url else "//" + url).hostname or "").rstrip(".").lower()
+    # A user's own allow/block list entry still wins
+    if not host or host not in _own_hosts() or result.get("list_match"):
+        return result
+    result = dict(result)
+    result.update({
+        "classification": "Legitimate",
+        "is_phishing": False,
+        "risk_level": "Low",
+        "risk_score": 0.0,
+        "phishing_probability": 0.0,
+        "legitimate_probability": 100.0,
+        "own_site": True,
+        "indicators": ["This is SafeNet AI's own website."],
+        "recommendations": ["No action needed."],
+    })
+    return result
+
+
 @app.route("/api/analyze", methods=["POST"])
 def analyze_url():
     user = auth.current_user()
@@ -388,6 +425,7 @@ def analyze_url():
     if "error" in result:
         return jsonify(result), 400
 
+    result = _own_site_result(result)
     result["saved"] = False
 
     if user:
