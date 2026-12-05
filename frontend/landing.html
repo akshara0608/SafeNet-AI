@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060e08">
+<title>SafeNet AI · Know before you click</title>
+<meta name="description" content="SafeNet AI checks every website you open for phishing with machine learning, and blocks high-risk pages before you type anything. Free Chrome extension and dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060e08;--bg2:#08130b;--panel:#0b180e;--panel2:#0f1f13;--line:#1a3321;--line2:#244630;
+  --text:#d2f4dc;--white:#eafff2;--muted:#7f9485;--dim:#5f7565;
+  --green:#3df08a;--green2:#7dd3a7;--amber:#f2c879;--red:#ff7c86;--cyan:#5cf0ff;
+  --radius:18px;--shadow:0 24px 60px #00020066;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:radial-gradient(ellipse 70% 50% at 85% -10%,#173823 0%,transparent 60%),radial-gradient(ellipse 50% 40% at -10% 30%,#0c2515 0%,transparent 60%),var(--bg);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+img,svg{display:block}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 24px}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px;border:1px solid transparent;cursor:pointer;transition:transform .15s,background .15s,border-color .15s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-main{background:var(--green);color:#03140a;box-shadow:0 0 0 1px #3df08a55,0 10px 30px #3df08a30}
+.btn-main:hover{background:#6cf5a8}
+.btn-main .plus{width:22px;height:22px;border-radius:50%;background:#03140a;color:var(--green);display:grid;place-items:center}
+.btn-main .plus .ic{width:13px;height:13px;stroke-width:3}
+.btn-ghost{border-color:var(--line2);color:var(--white);background:#0b180e99}
+.btn-ghost:hover{border-color:var(--green2)}
+.btn-sm{height:38px;padding:0 16px;font-size:14px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:#060e08b3;border-bottom:1px solid transparent;transition:border-color .2s}
+.nav.scrolled{border-bottom-color:var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--white);letter-spacing:-.01em}
+.logo .mark{width:32px;height:32px}
+.nav-links{display:flex;gap:26px;margin-left:auto;font-size:14px;color:#a9c3b1}
+.nav-links a:hover{color:var(--white)}
+.nav-cta{display:flex;align-items:center;gap:10px}
+.menu-btn{display:none;margin-left:auto;width:40px;height:40px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--white);place-items:center;cursor:pointer}
+@media(max-width:820px){
+  .nav-links{display:none;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;background:#071009;border-bottom:1px solid var(--line);padding:8px 24px 16px;margin:0}
+  .nav-links a{padding:12px 0;border-bottom:1px solid var(--line)}
+  .nav-links.open{display:flex}
+  .menu-btn{display:grid;margin-left:10px}
+  .nav-cta{margin-left:auto}
+  .nav-cta .signin{display:none}
+}
+@media(max-width:420px){.nav-cta .btn-sm span.long{display:none}}
+
+/* hero */
+.hero{padding:88px 0 120px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:56px;align-items:center}
+h1,h2{font-family:var(--serif);font-weight:400;color:var(--white);letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(46px,6.4vw,76px);line-height:1.02}
+h2{font-size:clamp(36px,4.6vw,52px);line-height:1.08;text-align:center}
+h1 em,h2 em{font-style:italic;color:var(--green)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--green2);border:1px solid var(--line2);border-radius:999px;padding:5px 13px 5px 9px;margin-bottom:24px;background:#0b180e80}
+.eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px #3df08a22}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:26px 0 32px;font-size:14px;color:#b7d1bf}
+.steps span{display:inline-flex;align-items:center;gap:7px}
+.steps .ic{width:16px;height:16px}
+.steps .s1 .ic{color:var(--cyan)}.steps .s2 .ic{color:var(--amber)}.steps .s3 .ic{color:var(--red)}
+.steps .arrow{color:var(--dim)}
+.steps .arrow .ic{width:14px;height:14px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.ticks{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:13px;color:var(--muted)}
+.ticks span{display:inline-flex;align-items:center;gap:6px}
+.ticks .ic{width:14px;height:14px;color:var(--green);stroke-width:2.6}
+
+/* browser mock */
+.mock-wrap{position:relative}
+.browser{position:relative;border-radius:16px;border:1px solid var(--line2);background:#0a140d;box-shadow:var(--shadow),0 0 80px #3df08a14;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;background:#0f1d13;border-bottom:1px solid var(--line)}
+.lights{display:flex;gap:6px}.lights i{width:10px;height:10px;border-radius:50%;background:#2a3d30}
+.addr{flex:1;display:flex;align-items:center;gap:8px;height:28px;border-radius:8px;background:#08110a;border:1px solid var(--line);padding:0 10px;font:12px var(--mono);color:#a9c3b1;overflow:hidden;white-space:nowrap}
+.addr .ic{width:12px;height:12px;color:var(--dim)}
+.addr span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.addr .ic.lock{display:none}
+.browser[data-site="safe"] .addr .ic.lock{display:block;color:var(--green2)}
+.browser[data-site="safe"] .addr .ic.warn{display:none}
+.addr .ic.warn{color:var(--amber)}
+.tb-icon{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:#08110a;border:1px solid var(--line);transition:background .3s}
+.tb-icon svg{width:18px;height:18px}
+.browser[data-state="block"] .tb-icon{background:#3a0d12;border-color:#7a1f28}
+.screen{position:relative;height:340px}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;transition:opacity .45s;pointer-events:none}
+.browser[data-state="scan"] .v-scan,.browser[data-state="block"] .v-block,.browser[data-state="safe"] .v-safe{opacity:1}
+.v-scan{background:#f3f4f6;color:#4b5563}
+.v-scan .kraken{width:130px;filter:grayscale(1) brightness(1.15) contrast(.85)}
+.v-scan b{display:block;margin-top:6px;font-size:20px;color:#374151;font-weight:600}
+.v-scan b::after{content:"";animation:ellip 1.4s steps(4) infinite}
+@keyframes ellip{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.v-scan small{font:12px var(--mono);color:#6b7280;margin-top:4px;max-width:90%;overflow-wrap:anywhere}
+.v-block{background:radial-gradient(ellipse at 50% 0%,#5a1018 0%,#2a070b 70%);color:#ffd5d9}
+.v-block .kraken{width:104px}
+.v-block b{font-family:var(--serif);font-weight:400;font-size:28px;color:#fff;margin-top:2px}
+.v-block .pill{margin-top:8px;font-size:12px;font-weight:600;letter-spacing:.02em;background:#ff7c8622;border:1px solid #ff7c8666;color:#ffb3ba;border-radius:999px;padding:4px 12px}
+.v-block .acts{display:flex;gap:8px;margin-top:16px}
+.v-block .acts span{font-size:12px;border-radius:8px;padding:7px 12px;background:#ffffff14;border:1px solid #ffffff22}
+.v-block .acts span:first-child{background:#fff;color:#2a070b;font-weight:600}
+.v-safe{background:#f7f8f7;justify-content:flex-start;padding:22px;gap:12px;align-items:stretch}
+.sk{border-radius:8px;background:#e3e7e4}
+.sk-row{display:flex;gap:12px}
+.sk-hero{height:110px;background:linear-gradient(120deg,#dfe6e1,#eef1ef)}
+.sk-card{flex:1;height:92px}
+.sk-line{height:12px;width:60%}
+.sk-line.s{width:40%}
+.safe-badge{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:8px;background:#0b180e;color:var(--white);border:1px solid #3df08a66;border-radius:12px;padding:9px 13px;font-size:13px;box-shadow:0 10px 30px #00000040}
+.safe-badge .ic{color:var(--green);width:16px;height:16px;stroke-width:2.6}
+.safe-badge em{font-style:normal;color:var(--green);font-weight:600}
+.float-card{position:absolute;z-index:2;display:flex;align-items:center;gap:10px;background:#0f1f13;border:1px solid var(--line2);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow);font-size:13px;color:var(--white)}
+.float-card small{display:block;color:var(--muted);font-size:11.5px;line-height:1.3}
+.float-card .mark{width:30px;height:30px}
+.float-card .live{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px #3df08a22;margin-left:6px}
+.fc-top{top:-62px;left:-14px}
+.fc-bot{right:-14px;bottom:-26px}
+.fc-bot .ic{color:var(--green)}
+
+/* sections */
+section{position:relative}
+.sec{padding:110px 0}
+.sec-sub{text-align:center;color:var(--muted);margin:14px auto 0;max-width:560px}
+.band{background:linear-gradient(180deg,#08130b,#0a170d);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+/* checks */
+.checks{padding:96px 0}
+.checks h2{font-size:clamp(28px,3.4vw,38px)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:860px;margin:30px auto 0}
+.chip{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:500;color:#cfe8d6}
+.chip.good{border-color:#3df08a66;background:#3df08a14;color:var(--green)}
+
+/* how */
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:54px}
+.how-card .art{height:196px;border-radius:16px;border:1px solid var(--line);overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;padding:16px}
+.how-card:nth-child(1) .art{background:linear-gradient(160deg,#10291a,#0a160d)}
+.how-card:nth-child(2) .art{background:linear-gradient(160deg,#1c2321,#0e1411)}
+.how-card:nth-child(3) .art{background:linear-gradient(160deg,#2a2412,#100f09)}
+.how-card:nth-child(4) .art{background:linear-gradient(160deg,#2c0d12,#120709)}
+.how-card h3{display:flex;gap:8px;align-items:baseline;font-size:16px;margin:18px 0 6px;color:var(--white);font-weight:600}
+.how-card h3 span{font:13px var(--mono);color:var(--dim)}
+.how-card p{margin:0;font-size:14px;color:var(--muted)}
+.mini{width:100%;border-radius:10px;background:#0a140d;border:1px solid var(--line2);overflow:hidden;box-shadow:0 12px 30px #00000055}
+.mini .mbar{display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;background:#0f1d13;border-bottom:1px solid var(--line)}
+.mini .mbar i{width:6px;height:6px;border-radius:50%;background:#2a3d30}
+.mini .maddr{flex:1;margin-left:4px;height:14px;border-radius:4px;background:#08110a;font:9px/14px var(--mono);color:#8fa996;padding:0 6px;overflow:hidden;white-space:nowrap}
+.mini .mbody{padding:12px;font-size:12px}
+.mail{display:flex;flex-direction:column;gap:6px;color:#b7d1bf}
+.mail .from{font-size:11px;color:var(--muted)}
+.mail .link{color:var(--cyan);text-decoration:underline;font:11px var(--mono);word-break:break-all}
+.mail .cursor{width:16px;height:16px;color:#fff;align-self:flex-end;margin-top:-8px}
+.mini.grey .mbody{background:#f3f4f6;display:flex;flex-direction:column;align-items:center;color:#374151;padding:6px 0 10px}
+.mini.grey .kraken{width:74px;filter:grayscale(1) brightness(1.15) contrast(.85)}
+.mini.grey b{font-weight:600;font-size:13px}
+.score-card{width:100%;border-radius:12px;background:#0b180e;border:1px solid var(--line2);padding:14px;display:flex;gap:14px;align-items:center;box-shadow:0 12px 30px #00000055}
+.score-card .gauge{width:70px;height:70px}
+.score-card b{display:block;color:var(--white);font-size:14px}
+.score-card small{display:block;color:var(--muted);font-size:11.5px;line-height:1.5}
+.score-card .tag{display:inline-block;margin-top:5px;font-size:10.5px;font-weight:600;color:var(--amber);background:#f2c87918;border:1px solid #f2c87955;border-radius:999px;padding:2px 8px}
+.mini.red .mbody{background:radial-gradient(ellipse at 50% 0%,#5a1018 0%,#2a070b 75%);display:flex;flex-direction:column;align-items:center;color:#fff;padding:8px 0 12px}
+.mini.red .kraken{width:64px}
+.mini.red b{font-family:var(--serif);font-weight:400;font-size:17px}
+.mini.red small{font-size:10px;color:#ffb3ba}
+
+/* before / after */
+.ba{display:grid;grid-template-columns:1fr auto 1fr;gap:22px;align-items:center;margin-top:50px}
+.ba-card{border-radius:var(--radius);background:var(--panel);border:1px solid var(--line2);padding:22px;box-shadow:var(--shadow);height:100%}
+.ba-label{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:3px 11px;margin-bottom:16px}
+.ba-label.bad{color:#ffb3ba;background:#ff7c8618;border:1px solid #ff7c8655}
+.ba-label.good{color:var(--green);background:#3df08a14;border:1px solid #3df08a55}
+.url-box{border-radius:12px;background:#071009;border:1px solid var(--line);padding:16px;font:15px/1.7 var(--mono);color:#cfe8d6;overflow-wrap:anywhere}
+.url-box mark{background:#ff7c8622;color:#ffb3ba;border-radius:4px;padding:1px 3px;box-shadow:inset 0 -2px 0 #ff7c8699}
+.reasons{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#b7d1bf}
+.reasons li{display:flex;gap:10px;align-items:center}
+.reasons li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);flex:none}
+.verdict{display:flex;gap:18px;align-items:center;border-radius:12px;background:#071009;border:1px solid var(--line);padding:16px}
+.verdict .gauge{width:96px;height:96px;flex:none}
+.verdict b{display:block;font-size:20px;color:var(--white);font-weight:600}
+.verdict .lvl{color:var(--red)}
+.verdict small{display:block;color:var(--muted);font-size:13px}
+.reco{margin-top:16px;display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#ffd5d9;background:#ff7c8612;border:1px solid #ff7c8640;border-radius:12px;padding:12px 14px}
+.reco .ic{color:var(--red);margin-top:2px}
+.ba-arrow{width:46px;height:46px;border-radius:50%;background:var(--green);color:#03140a;display:grid;place-items:center;box-shadow:0 0 0 6px #3df08a1a}
+.ba-arrow .ic{stroke-width:2.6}
+
+/* privacy */
+.priv{border-radius:28px;padding:72px 48px;background:radial-gradient(ellipse at 0% 0%,#123722 0%,transparent 55%),radial-gradient(ellipse at 100% 100%,#0e2b2f 0%,transparent 55%),#0a160d;border:1px solid var(--line2)}
+.priv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:46px}
+.priv-grid .tile:nth-child(1),.priv-grid .tile:nth-child(4){grid-column:span 3}
+.priv-grid .tile:nth-child(2),.priv-grid .tile:nth-child(3){grid-column:span 2}
+.tile{min-width:0;border-radius:16px;background:#0b180ecc;border:1px solid var(--line2);padding:16px;display:flex;flex-direction:column}
+.tile .art{height:150px;border-radius:12px;background:#071009;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:16px;margin-bottom:16px}
+.tile h3{margin:0 0 4px;font-size:16px;color:var(--white);font-weight:600}
+.tile p{margin:0;font-size:14px;color:var(--muted)}
+.strike{font:14px/1.6 var(--mono);color:#cfe8d6;word-break:break-all;text-align:center}
+.strike s{color:#ff9aa3;text-decoration-thickness:2px}
+.strike .sent{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font:600 12px var(--sans);color:var(--green);background:#3df08a14;border:1px solid #3df08a44;border-radius:999px;padding:3px 10px}
+.cache{width:100%;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.cache .row{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:8px;background:#0b180e;border:1px solid var(--line)}
+.cache .row span:first-child{font-family:var(--mono);color:#cfe8d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cache .row span:last-child{color:var(--muted);flex:none}
+.cache .head{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;padding:0 2px}
+.never{display:flex;flex-direction:column;gap:8px;width:100%;max-width:260px}
+.never div{display:flex;align-items:center;gap:10px;font:13px var(--mono);color:#a9c3b1;padding:7px 10px;border-radius:8px;border:1px dashed var(--line2)}
+.never .ic{color:var(--muted);width:15px;height:15px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;max-width:280px;padding:12px 14px;border-radius:12px;background:#0b180e;border:1px solid var(--line2);font-size:13px;color:#cfe8d6}
+.switch{width:40px;height:22px;border-radius:999px;background:var(--green);position:relative;flex:none;cursor:pointer;border:0;padding:0;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#03140a;transition:left .2s}
+.switch[aria-checked="false"]{background:#2a3d30}
+.switch[aria-checked="false"]::after{left:3px;background:#7f9485}
+.priv-more{display:flex;justify-content:center;margin-top:32px}
+.priv-more a{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:600;font-size:14px}
+.priv-more a:hover{text-decoration:underline}
+
+/* plans */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:880px;margin:50px auto 0}
+.plan{border-radius:22px;background:var(--panel);border:1px solid var(--line2);padding:30px;display:flex;flex-direction:column}
+.plan.hl{background:linear-gradient(160deg,#102a1a,#0b180e 55%);border-color:#3df08a55}
+.plan .tag{align-self:flex-start;font-size:12px;font-weight:600;color:var(--green);background:#3df08a14;border:1px solid #3df08a44;border-radius:999px;padding:3px 11px}
+.plan h3{font-family:var(--serif);font-weight:400;font-size:32px;color:var(--white);margin:16px 0 0}
+.plan .price{margin:4px 0 22px;color:var(--muted);font-size:14px}
+.plan .price b{font-size:22px;color:var(--white);font-weight:700;margin-right:6px}
+.plan ul{list-style:none;padding:0;margin:0 0 28px;display:flex;flex-direction:column;gap:12px;font-size:14.5px;color:#cfe8d6}
+.plan li{display:flex;gap:10px;align-items:flex-start}
+.plan li .ic{width:16px;height:16px;margin-top:3px;color:var(--green);stroke-width:2.6}
+.plan .btn{margin-top:auto;align-self:flex-start}
+
+/* live scanner */
+.try{max-width:760px;margin:46px auto 0}
+.try form{display:flex;gap:10px;padding:8px;border-radius:999px;background:var(--panel);border:1px solid var(--line2);box-shadow:var(--shadow)}
+.try input{flex:1;min-width:0;height:48px;border:0;background:transparent;color:var(--white);padding:0 16px 0 18px;font:15px var(--mono);outline:none}
+.try input::placeholder{color:var(--dim)}
+.try form:focus-within{border-color:var(--green2)}
+.examples{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:16px;font-size:13px;color:var(--muted)}
+.examples button{border:1px solid var(--line2);background:transparent;color:#cfe8d6;border-radius:999px;padding:5px 12px;font:12.5px var(--mono);cursor:pointer}
+.examples button:hover{border-color:var(--green2);color:var(--white)}
+.result{margin-top:26px;border-radius:22px;background:var(--panel);border:1px solid var(--line2);padding:26px;display:grid;grid-template-columns:150px 1fr;gap:26px;align-items:center;min-height:200px}
+.result .kraken{width:150px}
+.result .idle{color:var(--muted)}
+.res-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.res-top .gauge{width:84px;height:84px}
+.res-verdict b{display:block;font-size:22px;color:var(--white);font-weight:600}
+.res-verdict small{color:var(--muted);font-size:13px}
+.res-url{font:13px var(--mono);color:var(--muted);word-break:break-all;margin-bottom:12px}
+.res-list{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:#b7d1bf}
+.res-list li{display:flex;gap:9px}
+.res-list li::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7;flex:none;margin-top:9px}
+.res-reco{margin-top:14px;font-size:14px;color:var(--white)}
+.res-note{margin-top:12px;font-size:12px;color:var(--dim)}
+.result.err .res-verdict b{color:var(--amber)}
+.lvl-Low{color:var(--green)}.lvl-Medium{color:var(--amber)}.lvl-High,.lvl-Critical{color:var(--red)}
+
+/* faq */
+.faq{max-width:760px;margin:46px auto 0;display:flex;flex-direction:column;gap:10px}
+.faq details{border-radius:14px;background:var(--panel);border:1px solid var(--line2);transition:border-color .2s}
+.faq details[open]{border-color:#3df08a55}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;cursor:pointer;font-weight:600;font-size:15px;color:var(--white)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .pm{width:26px;height:26px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;flex:none;color:var(--muted);transition:transform .25s}
+.faq summary .pm .ic{width:13px;height:13px;stroke-width:2.6}
+.faq details[open] .pm{transform:rotate(45deg);color:var(--green);border-color:#3df08a66}
+.faq .ans{padding:0 20px 18px;color:#a9c3b1;font-size:14.5px}
+.faq .ans p{margin:0 0 8px}
+.faq code{font:13px var(--mono);color:#cfe8d6;background:#071009;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+
+/* final cta */
+.final{padding:110px 0 120px;text-align:center;background:radial-gradient(ellipse 60% 70% at 50% 100%,#123722 0%,transparent 70%)}
+.final .kraken{width:170px;margin:0 auto}
+.final .small{font-size:13px;color:var(--muted);margin:18px 0 10px}
+.final h2{font-size:clamp(40px,5.6vw,64px)}
+.final p{color:#a9c3b1;max-width:440px;margin:16px auto 30px}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:30px 0 40px;font-size:13px;color:var(--muted)}
+footer .row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer nav{display:flex;gap:22px;flex-wrap:wrap}
+footer nav a:hover{color:var(--white)}
+footer .fine{margin-top:18px;font-size:12px;color:var(--dim)}
+
+/* reveal */
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.js .rv.in{opacity:1;transform:none}
+
+/* responsive */
+@media(max-width:980px){
+  .hero{padding:48px 0 96px}
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:84px}
+  .how-grid{grid-template-columns:repeat(2,1fr);row-gap:34px}
+  .priv{padding:56px 28px}
+}
+@media(max-width:760px){
+  .sec{padding:84px 0}
+  .ba{grid-template-columns:1fr}
+  .ba-arrow{margin:0 auto;transform:rotate(90deg)}
+  .priv-grid,.plans{grid-template-columns:minmax(0,1fr)}
+  .priv-grid .tile{grid-column:auto!important}
+  .result{grid-template-columns:1fr;text-align:left}
+  .result .kraken{width:110px;margin:0 auto}
+}
+@media(max-width:520px){
+  .wrap{padding:0 16px}
+  .how-grid{grid-template-columns:1fr}
+  .screen{height:300px}
+  .fc-top{left:0;top:-58px}
+  .fc-bot{right:0}
+  .priv{padding:44px 16px;border-radius:22px}
+  .plan{padding:24px}
+  .try form{border-radius:18px;flex-direction:column}
+  .try form .btn{justify-content:center}
+  .ctas .btn{flex:1;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition:none!important}
+  .js .rv{opacity:1;transform:none}
+}
+
+/* mascot (same as the dashboard and extension) */
+  .kraken{width:min(380px,80vw);height:auto;overflow:visible;--eye:#9dff5c;--glow:#37ff7a;--dot:#7cffa0}
+  .kraken[data-mood="scan"]{--eye:#5cf0ff;--glow:#2ad0ff;--dot:#7ee8ff}
+  .kraken[data-mood="threat"]{--eye:#ff5c5c;--glow:#ff2a2a;--dot:#ff8a8a}
+  .kraken[data-mood="safe"]{--eye:#b6ff6a;--glow:#37ff7a;--dot:#7cffa0}
+
+  .kraken .float{animation:bob 4s ease-in-out infinite;transform-origin:200px 200px}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+
+  .kraken .body{fill:none;stroke:#0c3b25;stroke-width:17;stroke-linecap:round}
+  .kraken .shine{fill:none;stroke:#1d8a50;stroke-width:5;stroke-linecap:round;opacity:.55;transform:translate(-2px,-2px)}
+  .kraken .dots{fill:none;stroke:var(--dot);stroke-width:5;stroke-linecap:round;stroke-dasharray:.1 15;filter:url(#kr-glow);animation:dots 2.4s ease-in-out infinite}
+  @keyframes dots{50%{opacity:.35}}
+
+  .kraken .t{transform-origin:200px 200px;animation:sway 3.2s ease-in-out infinite}
+  .kraken .t1{animation-delay:-.4s}.kraken .t2{animation-delay:-1.2s}
+  .kraken .t3{animation-delay:-2s;animation-duration:2.6s}.kraken .t4{animation-delay:-.9s;animation-duration:3.8s}
+  @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+  .kraken[data-mood="threat"] .t{animation-duration:.7s}
+  .kraken[data-mood="scan"] .t{animation-duration:1.8s}
+
+  .kraken .eyeglow{fill:var(--glow);filter:url(#kr-blur);opacity:.8;animation:pulse 2s ease-in-out infinite}
+  .kraken .eyeball{fill:var(--eye)}
+  .kraken .pupil{fill:#060d07}
+  .kraken .eye{transform-origin:200px 140px;animation:blink 5s infinite}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+  @keyframes pulse{50%{opacity:.4}}
+  .kraken .pupils{transition:transform .12s ease-out}
+  .kraken .spot{fill:var(--dot);filter:url(#kr-glow);animation:dots 3s ease-in-out infinite}
+  .kraken[data-mood="threat"] .head{animation:shake .12s linear infinite}
+  @keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+  .kraken[data-mood="scan"] .scanline{opacity:1}
+  .scanline{opacity:0;fill:none;stroke:var(--glow);stroke-width:2;filter:url(#kr-glow);animation:scan 1.4s linear infinite}
+  @keyframes scan{from{transform:translateY(40px)}to{transform:translateY(200px)}}
+
+  @media (prefers-reduced-motion:reduce){.kraken *{animation:none!important}}
+
+</style>
+</head>
+<body>
+
+<!-- shared mascot filters -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="kr-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="kr-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+</svg>
+<template id="kraken-tpl"><svg class="kraken" data-mood="{{MOOD}}" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <radialGradient id="kr-hg" cx="50%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#1f7a48"/><stop offset=".6" stop-color="#0d3b25"/><stop offset="1" stop-color="#09130b"/>
+    </radialGradient>
+    <clipPath id="kr-hclip"><path d="M110 150C110 60 150 25 200 25S290 60 290 150C290 190 260 215 200 215S110 190 110 150Z"/></clipPath>
+
+    <path id="kr-p1" d="M178 195C120 225 80 250 62 298C48 338 82 362 100 342"/>
+    <path id="kr-p2" d="M186 205C152 258 132 298 122 348C116 380 152 386 152 364"/>
+    <path id="kr-p3" d="M196 210C186 268 192 318 178 362C172 384 198 392 198 374"/>
+    <path id="kr-p4" d="M165 185C102 186 42 200 26 250C16 285 46 292 52 270"/>
+    <g id="kr-tent">
+      <g class="t t4"><use href="#kr-p4" class="body"/><use href="#kr-p4" class="shine"/><use href="#kr-p4" class="dots"/></g>
+      <g class="t t1"><use href="#kr-p1" class="body"/><use href="#kr-p1" class="shine"/><use href="#kr-p1" class="dots"/></g>
+      <g class="t t2"><use href="#kr-p2" class="body"/><use href="#kr-p2" class="shine"/><use href="#kr-p2" class="dots"/></g>
+      <g class="t t3"><use href="#kr-p3" class="body"/><use href="#kr-p3" class="shine"/><use href="#kr-p3" class="dots"/></g>
+    </g>
+  </defs>
+
+  <g class="float">
+    <use href="#kr-tent"/>
+    <use href="#kr-tent" transform="translate(400 0) scale(-1 1)" style="animation-direction:reverse"/>
+    <g class="head">
+      <path d="M110 150C110 60 150 25 200 25S290 60 290 150C290 190 260 215 200 215S110 190 110 150Z" fill="url(#kr-hg)" stroke="#2fb868" stroke-opacity=".5" stroke-width="2"/>
+      <g clip-path="url(#kr-hclip)">
+        <path d="M200 25V105" stroke="#27a35f" stroke-width="3" opacity=".6"/>
+        <path d="M150 40C165 70 175 95 180 115M250 40C235 70 225 95 220 115" stroke="#27a35f" stroke-width="2.5" fill="none" opacity=".4"/>
+        <circle class="spot" cx="140" cy="95" r="3.5"/><circle class="spot" cx="160" cy="70" r="3" style="animation-delay:-1s"/>
+        <circle class="spot" cx="260" cy="95" r="3.5" style="animation-delay:-.5s"/><circle class="spot" cx="240" cy="70" r="3" style="animation-delay:-1.8s"/>
+        <circle class="spot" cx="200" cy="55" r="3.5" style="animation-delay:-2.2s"/>
+        <circle class="spot" cx="128" cy="150" r="3" style="animation-delay:-1.3s"/><circle class="spot" cx="272" cy="150" r="3" style="animation-delay:-.2s"/>
+        <path class="scanline" d="M105 0H295"/>
+      </g>
+      <path d="M135 122L185 138M265 122L215 138" stroke="#060d07" stroke-width="9" stroke-linecap="round"/>
+      <g class="eye">
+        <ellipse class="eyeglow" cx="162" cy="148" rx="26" ry="18"/><ellipse class="eyeglow" cx="238" cy="148" rx="26" ry="18"/>
+        <ellipse class="eyeball" cx="162" cy="148" rx="19" ry="13"/><ellipse class="eyeball" cx="238" cy="148" rx="19" ry="13"/>
+        <g class="pupils">
+          <rect class="pupil" x="159" y="138" width="6" height="20" rx="3"/><rect class="pupil" x="235" y="138" width="6" height="20" rx="3"/>
+        </g>
+      </g>
+      <path d="M180 190Q200 200 220 190" stroke="#060d07" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg></template>
+
+<!-- icon set -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></symbol>
+  <symbol id="i-shield-ok" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m4 3 7 18 2.5-7.5L21 11z" fill="#fff" stroke="#000" stroke-width="1.4"/></symbol>
+  <symbol id="i-device" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0f2a19"/><path d="M9 15.5C9 9.5 12 6.5 16 6.5s7 3 7 9c0 3-2.5 4.5-7 4.5S9 18.5 9 15.5z" fill="#1d7a46"/><ellipse cx="13.2" cy="14.4" rx="1.7" ry="1.3" fill="#9dff5c"/><ellipse cx="18.8" cy="14.4" rx="1.7" ry="1.3" fill="#9dff5c"/><path d="M11 19.5c-1.5 2-3 3.5-4 5.5M13.5 20.5c-.6 2.2-1 3.8-.8 5.8M18.5 20.5c.6 2.2 1 3.8.8 5.8M21 19.5c1.5 2 3 3.5 4 5.5" stroke="#3df08a" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="SafeNet AI home"><svg class="mark"><use href="#i-logo"/></svg>SafeNet AI</a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#try">Try it</a>
+      <a href="#faq">FAQ</a>
+      <a href="/login">Sign in</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-main btn-sm" href="https://chromewebstore.google.com/detail/safenet-ai/kodghjgnobipapboikocnjfnmmnaombl" target="_blank" rel="noopener"><span class="plus"><svg class="ic"><use href="#i-plus"/></svg></span><span>Add<span class="long"> to Chrome</span></span></a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg class="ic"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="rv">
+      <a class="eyebrow" href="https://chromewebstore.google.com/detail/safenet-ai/kodghjgnobipapboikocnjfnmmnaombl" target="_blank" rel="noopener"><span class="dot"></span>Now live on the Chrome Web Store</a>
+      <h1>Know before<br>you <em>click.</em></h1>
+      <div class="steps" aria-label="What SafeNet AI does">
+        <span class="s1"><svg class="ic"><use href="#i-search"/></svg>Checks every site</span>
+        <span class="arrow"><svg class="ic"><use href="#i-arrow"/></svg></span>
+        <span class="s2"><svg class="ic"><use href="#i-alert"/></svg>Warns you</span>
+        <span class="arrow"><svg class="ic"><use href="#i-arrow"/></svg></span>
+        <span class="s3"><svg class="ic"><use href="#i-shield"/></svg>Blocks high-risk pages</span>
+      </div>
+      <div class="ctas">
+        <a class="btn btn-main" href="https://chromewebstore.google.com/detail/safenet-ai/kodghjgnobipapboikocnjfnmmnaombl" target="_blank" rel="noopener"><span class="plus"><svg class="ic"><use href="#i-plus"/></svg></span>Add to Chrome, it's free</a>
+        <a class="btn btn-ghost" href="#try">Try the scanner</a>
+      </div>
+      <div class="ticks">
+        <span><svg class="ic"><use href="#i-check"/></svg>Free</span>
+        <span><svg class="ic"><use href="#i-check"/></svg>Works without an account</span>
+        <span><svg class="ic"><use href="#i-check"/></svg>Never reads page content</span>
+      </div>
+    </div>
+
+    <div class="mock-wrap rv">
+      <div class="float-card fc-top"><svg class="mark"><use href="#i-logo"/></svg><div>SafeNet AI is on<small>Checking every page</small></div><span class="live"></span></div>
+      <div class="browser" id="heroBrowser" data-state="scan" data-site="bad" aria-label="Animation: SafeNet AI scans a phishing link, blocks it, then lets a safe site open" role="img">
+        <div class="bar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="addr"><svg class="ic warn"><use href="#i-alert"/></svg><svg class="ic lock"><use href="#i-lock"/></svg><span id="heroAddr">secure-login-verify-account.top/signin</span></div>
+          <div class="tb-icon"><svg><use href="#i-logo"/></svg></div>
+        </div>
+        <div class="screen">
+          <div class="view v-scan"><div data-kraken="scan"></div><b>Scanning</b><small id="heroScanUrl">secure-login-verify-account.top/signin</small></div>
+          <div class="view v-block"><div data-kraken="threat"></div><b>Dangerous page blocked</b><span class="pill">Phishing · Critical · 100/100</span><div class="acts"><span>Close this tab</span><span>Open a new tab</span></div></div>
+          <div class="view v-safe">
+            <div class="sk sk-hero"></div>
+            <div class="sk sk-line"></div><div class="sk sk-line s"></div>
+            <div class="sk-row"><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div></div>
+            <div class="safe-badge"><svg class="ic"><use href="#i-shield-ok"/></svg>Legitimate · <em>Low · 10</em></div>
+          </div>
+        </div>
+      </div>
+      <div class="float-card fc-bot"><svg class="ic"><use href="#i-lock"/></svg><div>Address only<small>Query strings are removed first</small></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT IT CHECKS -->
+<section class="checks band">
+  <div class="wrap rv">
+    <h2>Before a page loads, SafeNet AI checks for</h2>
+    <div class="chips">
+      <span class="chip">login &amp; verify words</span>
+      <span class="chip">risky endings like .xyz and .top</span>
+      <span class="chip">IP addresses instead of names</span>
+      <span class="chip">link shorteners</span>
+      <span class="chip">no HTTPS</span>
+      <span class="chip">@ tricks in links</span>
+      <span class="chip">unusual ports</span>
+      <span class="chip">random-looking names</span>
+      <span class="chip">too many subdomains</span>
+      <span class="chip good">whether it's one of the world's top 100,000 sites</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="rv">
+      <h2>How it <em>works</em></h2>
+      <p class="sec-sub">Nothing new to learn. Keep browsing the way you already do.</p>
+    </div>
+    <div class="how-grid">
+      <div class="how-card rv">
+        <div class="art">
+          <div class="mini"><div class="mbar"><i></i><i></i><i></i><span class="maddr">mail</span></div>
+            <div class="mbody mail"><span class="from">Account Team · 9:41</span><span>Your account is on hold. Verify within 24 hours:</span><span class="link">paypal-login-verify.xyz</span><svg class="cursor"><use href="#i-cursor"/></svg></div></div>
+        </div>
+        <h3><span>01</span>Open any site</h3>
+        <p>Type a link, or click one in an email or chat.</p>
+      </div>
+      <div class="how-card rv">
+        <div class="art">
+          <div class="mini grey"><div class="mbar"><i></i><i></i><i></i><span class="maddr">paypal-login-verify.xyz</span></div>
+            <div class="mbody"><div data-kraken="scan"></div><b>Scanning...</b></div></div>
+        </div>
+        <h3><span>02</span>SafeNet checks first</h3>
+        <p>A machine learning model and safety rules score the address in about a second.</p>
+      </div>
+      <div class="how-card rv">
+        <div class="art">
+          <div class="score-card">
+            <svg class="gauge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1a3321" stroke-width="9"/><circle cx="50" cy="50" r="42" fill="none" stroke="#ff7c86" stroke-width="9" stroke-linecap="round" stroke-dasharray="242 264" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" font-size="24" font-weight="700" fill="#eafff2" font-family="Inter,sans-serif">92</text></svg>
+            <div><b>Phishing</b><small>Phishing words in the name<br>Risky domain ending</small><span class="tag">Critical risk</span></div>
+          </div>
+        </div>
+        <h3><span>03</span>You get a score</h3>
+        <p>From 0 to 100, with the warning signs it found.</p>
+      </div>
+      <div class="how-card rv">
+        <div class="art">
+          <div class="mini red"><div class="mbar"><i></i><i></i><i></i><span class="maddr">blocked</span></div>
+            <div class="mbody"><div data-kraken="threat"></div><b>Page blocked</b><small>No way to click past it</small></div></div>
+        </div>
+        <h3><span>04</span>Safe sites open, risky ones stop</h3>
+        <p>High-risk pages are replaced by a warning you can't click past.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BEFORE / AFTER -->
+<section class="sec band">
+  <div class="wrap">
+    <div class="rv">
+      <h2>Looks real. <em>Isn't.</em></h2>
+      <p class="sec-sub">The same link, seen by you and seen by SafeNet AI.</p>
+    </div>
+    <div class="ba">
+      <div class="ba-card rv">
+        <span class="ba-label bad">What you see</span>
+        <div class="url-box"><mark>http</mark>://secure-<mark>login</mark>-<mark>verify</mark>-account<mark>.top</mark><mark>:8080</mark><wbr>/signin</div>
+        <ul class="reasons">
+          <li>Phishing words in the name</li>
+          <li>Risky domain ending</li>
+          <li>No HTTPS and an unusual port</li>
+        </ul>
+      </div>
+      <div class="ba-arrow rv" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></div>
+      <div class="ba-card rv">
+        <span class="ba-label good">What SafeNet AI says</span>
+        <div class="verdict">
+          <svg class="gauge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1a3321" stroke-width="8"/><circle cx="50" cy="50" r="42" fill="none" stroke="#ff7c86" stroke-width="8" stroke-linecap="round" stroke-dasharray="264 264" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle" font-size="26" font-weight="700" fill="#eafff2" font-family="Inter,sans-serif">100</text></svg>
+          <div><b>Phishing</b><small><span class="lvl">Critical risk</span> · 100 out of 100</small></div>
+        </div>
+        <div class="reco"><svg class="ic"><use href="#i-shield"/></svg><span>Do not open or interact with this URL. With the extension on, this page is blocked before it loads.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRIVACY -->
+<section class="sec" id="privacy">
+  <div class="wrap">
+    <div class="priv rv">
+      <h2>Private by <em>design.</em></h2>
+      <p class="sec-sub">A safety tool shouldn't need your data. SafeNet AI only looks at the address.</p>
+      <div class="priv-grid">
+        <div class="tile">
+          <div class="art"><div class="strike">https://shop.example.com/checkout<s>?token=8f3a91c2&amp;card=4111</s><br><span class="sent"><svg class="ic" style="width:13px;height:13px"><use href="#i-check"/></svg>Only this part is sent</span></div></div>
+          <h3>Only the address</h3>
+          <p>Sends the scheme, host and path. Never the query string, page content, passwords or form fields.</p>
+        </div>
+        <div class="tile">
+          <div class="art"><div class="cache"><div class="head"><span>Stored on your computer</span><span>24 hours</span></div><div class="row"><span>https://github.com/</span><span>2 min ago</span></div><div class="row"><span>https://www.amazon.in/</span><span>1 h ago</span></div><div class="row"><span>https://en.wikipedia.org/wiki/</span><span>5 h ago</span></div></div></div>
+          <h3>Remembered on your device</h3>
+          <p>Results are cached on your computer for 24 hours, so pages you revisit aren't sent again.</p>
+        </div>
+        <div class="tile">
+          <div class="art"><div class="never"><div><svg class="ic"><use href="#i-home"/></svg>localhost:3000</div><div><svg class="ic"><use href="#i-home"/></svg>192.168.1.1</div><div><svg class="ic"><use href="#i-device"/></svg>10.0.0.12</div></div></div>
+          <h3>Local pages stay local</h3>
+          <p>Pages on your own computer or home network are never sent anywhere.</p>
+        </div>
+        <div class="tile">
+          <div class="art"><div class="toggle-row"><span>Check pages automatically and block high-risk ones</span><button class="switch" role="switch" aria-checked="true" aria-label="Demo switch: automatic checks"></button></div></div>
+          <h3>Your switch</h3>
+          <p>Turn automatic checks off any time in the extension's settings.</p>
+        </div>
+      </div>
+      <div class="priv-more"><a href="/privacy">Read the privacy policy <svg class="ic" style="width:15px;height:15px"><use href="#i-arrow"/></svg></a></div>
+    </div>
+  </div>
+</section>
+
+<!-- TWO WAYS -->
+<section class="sec band">
+  <div class="wrap">
+    <div class="rv">
+      <h2>Two ways <em>in.</em></h2>
+      <p class="sec-sub">Use the extension on its own, or add a free account to keep a history.</p>
+    </div>
+    <div class="plans">
+      <div class="plan hl rv">
+        <span class="tag">Free</span>
+        <h3>Chrome extension</h3>
+        <p class="price"><b>₹0</b>no account needed</p>
+        <ul>
+          <li><svg class="ic"><use href="#i-check"/></svg>Checks every site you open</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Scanning screen on new websites</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Blocks high-risk pages</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Toolbar octopus turns red on danger</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>24-hour cache on your computer</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Turn automatic checks on or off</li>
+        </ul>
+        <a class="btn btn-main" href="https://chromewebstore.google.com/detail/safenet-ai/kodghjgnobipapboikocnjfnmmnaombl" target="_blank" rel="noopener"><span class="plus"><svg class="ic"><use href="#i-plus"/></svg></span>Add to Chrome</a>
+      </div>
+      <div class="plan rv">
+        <span class="tag">Free</span>
+        <h3>Dashboard account</h3>
+        <p class="price"><b>₹0</b>email and password</p>
+        <ul>
+          <li><svg class="ic"><use href="#i-check"/></svg>Scan any link by hand</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>History of every scan</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Threat trends and charts</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>CSV export and printable reports</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Your own allow and block lists</li>
+          <li><svg class="ic"><use href="#i-check"/></svg>Webhook alerts for risky scans</li>
+        </ul>
+        <a class="btn btn-ghost" href="/login?mode=signup">Create a free account</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRY IT -->
+<section class="sec" id="try">
+  <div class="wrap">
+    <div class="rv">
+      <h2>Try a link <em>right now.</em></h2>
+      <p class="sec-sub">Paste any address. You get the same score the extension uses. Nothing is saved.</p>
+    </div>
+    <div class="try rv">
+      <form id="tryForm" autocomplete="off">
+        <label class="sr" for="tryInput">Website address</label>
+        <input id="tryInput" type="text" inputmode="url" placeholder="https://example.com/login" maxlength="2048" required>
+        <button class="btn btn-main" type="submit" id="tryBtn"><svg class="ic"><use href="#i-search"/></svg>Scan</button>
+      </form>
+      <div class="examples"><span>Try:</span>
+        <button type="button" data-ex="https://www.amazon.in/">amazon.in</button>
+        <button type="button" data-ex="http://paypal-login-verify.xyz/account">paypal-login-verify.xyz</button>
+        <button type="button" data-ex="http://203.0.113.5/bank/login">an IP address login</button>
+      </div>
+      <div class="result" id="result" aria-live="polite">
+        <div data-kraken="safe" id="tryKraken"></div>
+        <div id="resultBody"><p class="idle">Your result appears here: a verdict, a risk score from 0 to 100 and the warning signs behind it.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="sec band" id="faq">
+  <div class="wrap">
+    <div class="rv"><h2>Questions, <em>answered.</em></h2></div>
+    <div class="faq rv">
+      <details><summary>Does it read my pages or passwords?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>No. SafeNet AI only looks at the address of the page. It never reads page content, what you type, passwords or form fields.</p></div></details>
+      <details><summary>What exactly is sent to the server?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>For automatic checks, only the scheme, host and path, for example <code>https://example.com/login</code>. The query string, the part after <code>#</code> and any username or password in the link are removed first.</p><p>Automatic checks are anonymous and are not saved to any history. Addresses on your own computer or home network are never sent.</p></div></details>
+      <details><summary>Is it free?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>Yes. The extension and the dashboard account are both free.</p></div></details>
+      <details><summary>Do I need an account?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>No. The extension works on its own. An account is only for keeping a history: create one, generate an account token under Integrations, and paste it into the extension's settings.</p></div></details>
+      <details><summary>What if a safe site gets blocked?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>The warning page has no "continue anyway" button, on purpose. If you are sure a site is safe, turn off automatic checks in the extension's settings, open the page, then turn them back on. You can also <a href="https://github.com/akshara0608/SafeNet-AI/issues" target="_blank" rel="noopener" style="color:var(--green)">report it on GitHub</a>.</p></div></details>
+      <details><summary>How accurate is it?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>The score comes from a Random Forest model trained on about 235,000 labelled addresses, plus safety rules and a list of the world's most popular sites. It is a risk estimate, not a guarantee. When in doubt, don't enter passwords or payment details.</p></div></details>
+      <details><summary>Which browsers does it work on?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>Google Chrome, and Chromium browsers that install extensions from the Chrome Web Store, such as Brave and Microsoft Edge.</p></div></details>
+      <details><summary>How do I turn it off?<span class="pm"><svg class="ic"><use href="#i-plus"/></svg></span></summary><div class="ans"><p>Click the octopus in your toolbar, open Settings and untick "Check pages automatically and block high-risk ones". To remove it completely, go to <code>chrome://extensions</code>.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final">
+  <div class="wrap rv">
+    <div data-kraken="safe"></div>
+    <div class="small">Free · No sign-up needed · Live on the Chrome Web Store</div>
+    <h2>Browse without <em>the bait.</em></h2>
+    <p>Install SafeNet AI once. It quietly checks every site you open from then on.</p>
+    <a class="btn btn-main" href="https://chromewebstore.google.com/detail/safenet-ai/kodghjgnobipapboikocnjfnmmnaombl" target="_blank" rel="noopener"><span class="plus"><svg class="ic"><use href="#i-plus"/></svg></span>Add to Chrome, it's free</a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a class="logo" href="#top"><svg class="mark"><use href="#i-logo"/></svg>SafeNet AI</a>
+      <nav aria-label="Footer">
+        <a href="/privacy">Privacy policy</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/akshara0608/SafeNet-AI" target="_blank" rel="noopener">GitHub</a>
+        <a href="/login">Dashboard</a>
+      </nav>
+    </div>
+    <div class="fine">© 2026 SafeNet AI. A risk estimate, not a guarantee. Chrome is a trademark of Google LLC.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  document.documentElement.classList.add("js");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Mascots: one template, unique ids per copy
+  const tpl = document.getElementById("kraken-tpl").innerHTML;
+  let n = 0;
+  document.querySelectorAll("[data-kraken]").forEach((el) => {
+    n += 1;
+    el.innerHTML = tpl.replace(/kr-(hg|hclip|p\d|tent)/g, `k${n}-$1`).replace("{{MOOD}}", el.dataset.kraken);
+  });
+  const moodOf = (el) => el.querySelector(".kraken");
+
+  // Nav
+  const nav = document.getElementById("nav");
+  const onScroll = () => nav.classList.toggle("scrolled", scrollY > 8);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  const menuBtn = document.getElementById("menuBtn"), links = document.getElementById("navLinks");
+  menuBtn.addEventListener("click", () => {
+    const open = links.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", open);
+  });
+  links.addEventListener("click", (e) => { if (e.target.closest("a")) { links.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); } });
+
+  // Reveal on scroll
+  const rv = document.querySelectorAll(".rv");
+  if (reduce || !("IntersectionObserver" in window)) rv.forEach((el) => el.classList.add("in"));
+  else {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    rv.forEach((el) => io.observe(el));
+  }
+
+  // Hero browser loop: scan a phishing link, block it, scan a safe site, open it
+  const browser = document.getElementById("heroBrowser");
+  const addr = document.getElementById("heroAddr"), scanUrl = document.getElementById("heroScanUrl");
+  const BAD = "secure-login-verify-account.top/signin", GOOD = "www.amazon.in";
+  const steps = [
+    { state: "scan", site: "bad", url: BAD, ms: 2200 },
+    { state: "block", site: "bad", url: BAD, ms: 3000 },
+    { state: "scan", site: "safe", url: GOOD, ms: 1600 },
+    { state: "safe", site: "safe", url: GOOD, ms: 3000 },
+  ];
+  const show = (s) => { browser.dataset.state = s.state; browser.dataset.site = s.site; addr.textContent = s.url; scanUrl.textContent = s.url; };
+  if (reduce) show(steps[1]);
+  else {
+    let i = 0;
+    const tick = () => { show(steps[i]); const ms = steps[i].ms; i = (i + 1) % steps.length; setTimeout(tick, ms); };
+    tick();
+  }
+
+  // Demo switch
+  document.querySelectorAll(".switch").forEach((sw) => sw.addEventListener("click", () => sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") !== "true")));
+
+  // Live scanner
+  const form = document.getElementById("tryForm"), input = document.getElementById("tryInput");
+  const btn = document.getElementById("tryBtn"), body = document.getElementById("resultBody");
+  const result = document.getElementById("result"), kraken = () => moodOf(document.getElementById("tryKraken"));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const DANGER = ["High", "Critical"];
+  const gauge = (score, color) => {
+    const v = Math.max(0, Math.min(100, Number(score) || 0)), len = (264 * v / 100).toFixed(1);
+    return `<svg class="gauge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#1a3321" stroke-width="8"/><circle cx="50" cy="50" r="42" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${len} 264" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle" font-size="26" font-weight="700" fill="#eafff2" font-family="Inter,sans-serif">${Math.round(v)}</text></svg>`;
+  };
+  const COLORS = { Low: "#3df08a", Medium: "#f2c879", High: "#ff7c86", Critical: "#ff7c86" };
+
+  document.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => { input.value = b.dataset.ex; form.requestSubmit(); }));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    let url = input.value.trim();
+    if (!url) return;
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = "https://" + url;
+    btn.disabled = true;
+    result.classList.remove("err");
+    kraken().dataset.mood = "scan";
+    body.innerHTML = `<div class="res-url">${esc(url)}</div><div class="res-verdict"><b>Checking...</b><small>This can take a few seconds the first time.</small></div>`;
+    try {
+      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json", "X-SafeNet-Request": "1" }, body: JSON.stringify({ url }) });
+      let d = {};
+      try { d = await res.json(); } catch (_) {}
+      if (res.status === 429) throw new Error("Too many checks from your network in the last minute. Wait a moment and try again.");
+      if (!res.ok) throw new Error(d.error || "The server could not check that address.");
+      const cls = d.classification || "Unknown";
+      const lvl = cls === "Legitimate" ? "Low" : (d.risk_level || "Low");
+      const danger = cls !== "Legitimate" && DANGER.includes(d.risk_level);
+      kraken().dataset.mood = danger ? "threat" : "safe";
+      const signs = (Array.isArray(d.indicators) ? d.indicators : []).slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join("");
+      const reco = Array.isArray(d.recommendations) && d.recommendations[0] ? d.recommendations[0] : "";
+      const prob = d.phishing_probability != null ? `Phishing probability ${esc(d.phishing_probability)}%` : "";
+      body.innerHTML = `<div class="res-url">${esc(d.url || url)}</div>
+        <div class="res-top">${gauge(d.risk_score, COLORS[lvl] || "#7dd3a7")}
+          <div class="res-verdict"><b>${esc(cls)}</b><small><span class="lvl-${esc(lvl)}">${esc(lvl)} risk</span> · ${prob}</small></div></div>
+        ${signs ? `<ul class="res-list">${signs}</ul>` : ""}
+        ${reco ? `<div class="res-reco">${esc(reco)}</div>` : ""}
+        <div class="res-note">${danger ? "With the extension on, this page would be blocked before it loads." : "A risk estimate, not a guarantee."}</div>`;
+    } catch (err) {
+      kraken().dataset.mood = "safe";
+      result.classList.add("err");
+      body.innerHTML = `<div class="res-verdict"><b>Couldn't check that</b><small>${esc(err.message || "Check your connection and try again.")}</small></div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

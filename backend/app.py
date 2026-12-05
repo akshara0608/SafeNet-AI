@@ -183,8 +183,9 @@ def _limited(bucket, key, limit, window):
 
 @app.route("/")
 def home():
+    # Signed out: product landing page. Signed in: the dashboard.
     if auth.current_user() is None:
-        return redirect("/login")
+        return send_from_directory(FRONTEND_DIR, "landing.html")
     return send_from_directory(FRONTEND_DIR, "mainindex.html")
 
 

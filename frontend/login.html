@@ -26,9 +26,12 @@ input:focus{border-color:var(--green);box-shadow:0 0 0 3px #3df08a14}
 .primary:hover{background:#dbffe6}.primary:disabled{opacity:.55;cursor:wait}
 .error{min-height:18px;margin-top:12px;color:var(--red);font-size:12px}
 .foot{margin-top:16px;color:#5f7565;font-size:10px;text-align:center}
+.back{position:fixed;top:18px;left:20px;color:#7f9485;font-size:13px;text-decoration:none}
+.back:hover{color:#dbffe6}
 </style>
 </head>
 <body>
+<a class="back" href="/">&larr; Back to home</a>
 <main class="card">
   <div class="brand"><div class="brand-mark">S</div><div class="brand-name">safenet<span>ai</span></div></div>
   <h1 id="title">Sign in</h1>
@@ -66,6 +69,7 @@ function setMode(next) {
 
 $('#tabLogin').addEventListener('click', () => setMode('login'));
 $('#tabSignup').addEventListener('click', () => setMode('signup'));
+if (new URLSearchParams(location.search).get('mode') === 'signup') setMode('signup');
 
 fetch('/api/health', { cache: 'no-store' })
   .then(r => r.json())
