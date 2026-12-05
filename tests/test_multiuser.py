@@ -59,7 +59,7 @@ anon = app.test_client()
 
 # Pages
 r = anon.get("/")
-check("landing page served when signed out", r.status_code == 200 and b"Know before" in r.data)
+check("landing page served when signed out", r.status_code == 200 and b"Stop phishing" in r.data)
 check("report redirects when signed out", anon.get("/report").status_code == 302)
 check("login page served", anon.get("/login").status_code == 200)
 check("health ok", anon.get("/api/health").get_json()["model_loaded"] is True)
@@ -79,7 +79,7 @@ check("wrong password 401", c.post("/api/auth/login", json={"email": "a@example.
 check("unknown email 401", c.post("/api/auth/login", json={"email": "z@example.com", "password": "whatever1"}, headers=H).status_code == 401)
 check("correct login", c.post("/api/auth/login", json={"email": "a@example.com", "password": "password-a1"}, headers=H).status_code == 200)
 r = c.get("/")
-check("dashboard served when signed in", r.status_code == 200 and b"Know before" not in r.data)
+check("dashboard served when signed in", r.status_code == 200 and b"Stop phishing" not in r.data)
 
 # Protected reads
 for path in ["/api/threats", "/api/reports", "/api/reports/csv", "/api/settings", "/api/integrations", "/api/auth/me"]:
